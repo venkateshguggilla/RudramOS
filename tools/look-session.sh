@@ -42,7 +42,7 @@ evaljs 'Main.panel.statusArea.dateMenu.menu.close(); const e = Main.panel._leftB
 shot search 1
 evaljs 'global.stage.set_key_focus(null); Main.overview.show()' >/dev/null
 shot overview 2
-evaljs 'Main.overview.showApps()' >/dev/null
+evaljs 'Main.overview._overview.controls.dash.showAppsButton.checked = true' >/dev/null
 shot apps 2
 evaljs 'Main.overview.hide()' >/dev/null
 
@@ -55,8 +55,21 @@ shot classic 3
 pcos-look trishul; echo "exit $?"; pcos-look status
 shot trishul-again 3
 gsettings set org.gnome.desktop.interface color-scheme prefer-light
+pkill -f pcos-control; nautilus -q; sleep 1; nautilus ~ >/dev/null 2>&1 & /usr/bin/pcos-control --page appearance >/dev/null 2>&1 & sleep 5
+evaljs 'global.get_window_actors().map(a => a.meta_window).forEach((m, i) => m.move_resize_frame(true, 110 + i * 745, 440, 730, 440)); Main.panel.statusArea.quickSettings.menu.open()' >/dev/null
 shot light 2
 kill "${SHELL_PID}"
 wait "${SHELL_PID}" 2>/dev/null
+
+# The login screen: same shell, GDM's mode and settings (no GDM behind it, so no user list)
+echo "=== login screen"
+DCONF_PROFILE=gdm gnome-shell --mode=gdm --headless --unsafe-mode --virtual-monitor 1600x900 >"${OUT}/login.log" 2>&1 &
+SHELL_PID=$!
+for _ in $(seq 15); do evaljs 'Main.sessionMode.currentMode' 2>/dev/null | grep -q gdm && break; sleep 1; done
+sleep 4
+evaljs 'JSON.stringify([Main.sessionMode.currentMode, Main.extensionManager.getUuids().filter(u => u.includes("rudramos")).map(u => [u, Main.extensionManager.lookup(u).state, Main.extensionManager.lookup(u).error])])'
+shot login 1
+kill "${SHELL_PID}"; sleep 1
+grep -iE "JS ERROR|rudramos" "${OUT}/login.log" | cut -c1-240 | sort | uniq -c | head
 echo "=== shell log"; grep -iE "rudramos|css|JS ERROR|theme|critical" "${OUT}/shell.log" | sort | uniq -c | cut -c1-300 | head -40
 echo "..."; tail -15 "${OUT}/shell.log"

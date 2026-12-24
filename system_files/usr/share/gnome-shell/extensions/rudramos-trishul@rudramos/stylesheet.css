@@ -65,7 +65,9 @@
 .rudramos-trishul #dashtodockContainer .app-well-app.focused .overview-tile,
 .rudramos-trishul #dashtodockContainer .overview-tile.focused,
 .rudramos-trishul #dashtodockContainer .app-well-app:hover .overview-icon,
-.rudramos-trishul #dashtodockContainer .overview-tile:hover { background-color: rgba(255, 74, 61, 0.20); }
+.rudramos-trishul #dashtodockContainer .overview-tile:hover { background-color: rgba(255, 74, 61, 0.20) !important; }
+.rudramos-trishul #dashtodockContainer #dash .dash-item-container .overview-tile.focused .overview-icon,
+.rudramos-trishul #dashtodockContainer #dash .dash-item-container .overview-tile:hover .overview-icon { background-color: rgba(255, 74, 61, 0.20) !important; }
 .rudramos-trishul #dashtodockContainer .app-grid-running-dot { background-color: #ff3b30; border-radius: 0; }
 
 /* ---- Menus, notifications, dialogs ---- */
@@ -118,6 +120,9 @@
 .rudramos-trishul .quick-toggle-menu,
 .rudramos-trishul .popup-sub-menu,
 .rudramos-trishul .popup-menu-content .icon-button,
+.rudramos-trishul .popup-menu-content .button,
+.rudramos-trishul .calendar .calendar-month-header .calendar-month-label,
+.rudramos-trishul .message .message-close-button,
 .rudramos-trishul .calendar .calendar-day,
 .rudramos-trishul .calendar .calendar-day-heading,
 .rudramos-trishul .calendar .calendar-month-header .pager-button,

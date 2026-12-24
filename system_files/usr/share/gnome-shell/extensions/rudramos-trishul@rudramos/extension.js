@@ -64,10 +64,13 @@ export default class TrishulExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._settings.connectObject('changed::active', () => this._sync(), this);
+        // Locking and unlocking resets the shell's own light/dark choice
+        Main.sessionMode.connectObject('updated', () => this._sync(), this);
         this._sync();
     }
 
     disable() {
+        Main.sessionMode.disconnectObject(this);
         this._settings.disconnectObject(this);
         this._settings = null;
         this._setLook(false);
@@ -84,11 +87,25 @@ export default class TrishulExtension extends Extension {
         else
             ui.remove_style_class_name(LOOK_CLASS);
 
+        this._setDarkShell(on);
+
         if (on && !this._frame && !Main.sessionMode.isGreeter)
             this._frame = new FocusFrame();
         else if (!on && this._frame) {
             this._frame.destroy();
             this._frame = null;
         }
+    }
+
+    // The islands and menus are black, so the shell keeps its light text also in the light style;
+    // app windows still follow the setting. GNOME re-reads this when the colour scheme changes.
+    _setDarkShell(on) {
+        const mode = Main.sessionMode;
+        const wanted = on ? 'force-dark' : this._shellScheme;
+        if (!wanted || mode.colorScheme === wanted)
+            return;
+        this._shellScheme = on ? mode.colorScheme : null;
+        mode.colorScheme = wanted;
+        St.Settings.get().notify('color-scheme');
     }
 }
