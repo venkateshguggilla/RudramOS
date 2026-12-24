@@ -43,6 +43,14 @@ jobs:
           '
           ls -la shots
 
+      - name: Draw the desktop
+        if: always()
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/${{ inputs.variant }}:latest
+        run: |
+          podman run --rm --privileged -v "${PWD}:/src:Z" -w /src --entrypoint /bin/bash "${IMAGE,,}" \
+            tools/look-demo.sh /src/shots/desktop
+
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: ui-screenshots
