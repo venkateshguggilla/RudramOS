@@ -80,8 +80,8 @@ PHONE_PERMISSIONS = [
     ("battery", "Battery", "Show the phone's battery level"),
     ("findmyphone", "Find my phone", "Make the phone ring from this PC"),
     ("mpris", "Media controls", "Control music and videos on this PC from the phone"),
-    ("mousepad", "Control this PC", "The phone can move the mouse and type here"),
-    ("runcommand", "Run commands on this PC", "The phone can start commands set up in GSConnect"),
+    ("mousepad", "Control this PC", "The phone can move the mouse and type here. Off until you allow it"),
+    ("runcommand", "Run commands on this PC", "The phone can start commands set up in GSConnect. Off until you allow it"),
 ]
 ONLINE_CHECK_EVERY = 600  # seconds between update checks while the window is open
 

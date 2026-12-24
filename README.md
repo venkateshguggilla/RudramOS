@@ -217,7 +217,7 @@ Everything is on Control Center → **Phone**.
 2. Connect both to the same Wi-Fi and mark that network **Home** (Network page). Phones can never connect on Public networks.
 3. Phone page → **Allow phones on Home networks** (once, admin password), then **Pair…**, and accept on both sides.
 
-Each paired phone has switches for what it may do. *Control this PC* (remote mouse and keyboard) and *Run commands* are the powerful ones: turn them off if you don't use them.
+Each paired phone has switches for what it may do. *Control this PC* (remote mouse and keyboard) and *Run commands* are the powerful ones, so they're **off** until you allow them for that phone.
 
 **Phone screen** shows the phone in a window, sound included, and lets you use it with the mouse and keyboard ([scrcpy](https://github.com/Genymobile/scrcpy)). Open **Phone Screen** from the app grid, or **Show screen** on the Phone page.
 - **USB:** on the phone, Settings → About phone → tap *Build number* 7 times, then Developer options → *USB debugging*. Plug it in, approve it in the RudramOS USB prompt, and tap *Allow* on the phone.

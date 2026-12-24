@@ -65,7 +65,21 @@ class PhoneStatusTests(unittest.TestCase):
         self.assertEqual(status.parse_gsconnect_dump(""), [])
         self.assertEqual(status.parse_gsconnect_dump("[/]\ndevices=@as []\n"), [])
         phones = status.parse_gsconnect_dump("[/]\ndevices=['x']\n[device/x]\npaired=true\n")
-        self.assertEqual((phones[0].name, phones[0].supported, phones[0].disabled), ("Phone", [], []))
+        self.assertEqual((phones[0].name, phones[0].supported, phones[0].disabled), ("Phone", [], ["mousepad", "runcommand"]))
+
+    def test_risky_permissions_off_until_allowed(self):
+        """A phone nobody changed follows RudramOS's default; an explicit choice wins, also "allow all"."""
+        base = "[/]\ndevices=['x']\n[device/x]\npaired=true\n"
+        self.assertEqual(status.parse_gsconnect_dump(base)[0].disabled, ["mousepad", "runcommand"])
+        self.assertEqual(status.parse_gsconnect_dump(base + "disabled-plugins=@as []\n")[0].disabled, [])
+        self.assertEqual(status.parse_gsconnect_dump(base + "disabled-plugins=['sms']\n")[0].disabled, ["sms"])
+
+    def test_same_default_as_the_image(self):
+        path = os.path.join(os.path.dirname(__file__), "..", "build_files", "gsconnect.gschema.override")
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("[org.gnome.Shell.Extensions.GSConnect.Device]", text)
+        self.assertIn("disabled-plugins=" + repr(status.PHONE_OFF_BY_DEFAULT), text)
 
     def test_full_status(self):
         run = fake_run({

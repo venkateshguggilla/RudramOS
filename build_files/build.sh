@@ -286,6 +286,21 @@ if command -v desktop-file-validate >/dev/null; then desktop-file-validate /usr/
 GSCONNECT=/usr/share/gnome-shell/extensions/gsconnect@andyholmes.github.io
 [[ -f "${GSCONNECT}/metadata.json" ]] || dnf5 install -y gnome-shell-extension-gsconnect
 [[ -f "${GSCONNECT}/metadata.json" ]] || { echo "ERROR: GSConnect is not installed" >&2; exit 1; }
+# A paired phone can't control the mouse and keyboard or run commands until allowed (Control
+# Center → Phone): GSConnect's own default for its per-phone "disabled plugins" setting.
+GSCONNECT_XML=$(grep -rl --include='*GSConnect*.gschema.xml' 'org.gnome.Shell.Extensions.GSConnect.Device"' /usr/share/glib-2.0/schemas "${GSCONNECT}" | head -n1)
+[[ -n "${GSCONNECT_XML}" ]] || { echo "ERROR: GSConnect's settings schema not found" >&2; exit 1; }
+GSCONNECT_SCHEMAS=$(dirname "${GSCONNECT_XML}")
+install -m0644 /ctx/gsconnect.gschema.override "${GSCONNECT_SCHEMAS}/zz-rudramos-gsconnect.gschema.override"
+glib-compile-schemas "${GSCONNECT_SCHEMAS}"
+python3 - "${GSCONNECT_SCHEMAS}" <<'PY'
+import sys
+from gi.repository import Gio
+src = Gio.SettingsSchemaSource.new_from_directory(sys.argv[1], None, False)
+got = src.lookup("org.gnome.Shell.Extensions.GSConnect.Device", False).get_key("disabled-plugins").get_default_value().unpack()
+print("GSConnect: off until allowed:", got)
+sys.exit(got != ["mousepad", "runcommand"])
+PY
 # Also our own extensions (system_files/usr/share/gnome-shell/extensions): the app search box and
 # the Trishul look. One call for all: gnome-list-add.py rewrites the whole file each time.
 DOCK_SEARCH=/usr/share/gnome-shell/extensions/rudramos-dock-search@rudramos

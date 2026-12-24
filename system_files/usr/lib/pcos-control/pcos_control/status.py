@@ -395,6 +395,9 @@ def system_status(
 # ---- Phone (GSConnect for notifications/texts/calls/files, scrcpy for the screen) ----
 
 GSCONNECT = "gsconnect@andyholmes.github.io"
+# What a phone may not do until allowed: control the mouse and keyboard, run commands.
+# Same as the image's default for GSConnect (build_files/gsconnect.gschema.override).
+PHONE_OFF_BY_DEFAULT = ["mousepad", "runcommand"]
 
 
 @dataclass
@@ -455,7 +458,8 @@ def parse_gsconnect_dump(text: str) -> list[PairedPhone]:
         phones.append(PairedPhone(
             id=dev_id, name=str(s.get("name") or "Phone"), type=str(s.get("type") or "phone"),
             supported=[p for p in s.get("supported-plugins", []) if isinstance(p, str)],
-            disabled=[p for p in s.get("disabled-plugins", []) if isinstance(p, str)]))
+            # dconf only has it once someone changed a permission for this phone
+            disabled=[p for p in s.get("disabled-plugins", PHONE_OFF_BY_DEFAULT) if isinstance(p, str)]))
     return phones
 
 

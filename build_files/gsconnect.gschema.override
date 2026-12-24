@@ -1,0 +1,4 @@
+# RudramOS: what a paired phone may not do until allowed (Control Center → Phone).
+# Same list as PHONE_OFF_BY_DEFAULT in pcos_control/status.py.
+[org.gnome.Shell.Extensions.GSConnect.Device]
+disabled-plugins=['mousepad', 'runcommand']
