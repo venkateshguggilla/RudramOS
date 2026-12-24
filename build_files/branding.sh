@@ -119,13 +119,11 @@ Terminal=false
 Categories=Settings;
 Keywords=update;upgrade;rollback;
 EOF
-# Other visible entries (e.g. ChairLift): "Bluefin" in descriptions and search words → RudramOS
-for f in $(grep -L '^NoDisplay=true' /usr/share/applications/*.desktop); do
-    if grep -qiE '^[^#].*bluefin' "${f}"; then
-        sed -i -E '/^(Comment|GenericName|Keywords)(\[[^]]*\])?=/ s/Bluefin/RudramOS/g' "${f}"
-        echo "reworded: ${f}"
-        grep -i bluefin "${f}" || true
-    fi
+# Other visible entries (e.g. ChairLift): "Bluefin" in names, descriptions and search words → RudramOS
+source "$(dirname "$0")/visible-names.sh"
+for f in $(entries_naming_bluefin /usr/share/applications/*.desktop || true); do
+    reword_entry "${f}"
+    echo "reworded: ${f}"
 done
 # Top-left logo menu: its Documentation item opens the RudramOS guide
 LOGOMENU=/usr/share/gnome-shell/extensions/logomenu@aryan_k/extension.js
