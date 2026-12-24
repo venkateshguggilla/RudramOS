@@ -57,6 +57,37 @@ if confirm "Continue?" </dev/null; then expect "--yes answers the question" ok o
 YES=no
 if echo n | confirm "Continue?" >/dev/null 2>&1; then expect "'n' means no" yes no; else expect "'n' means no" no no; fi
 
+# Re-seal after the TPM was replaced (or its settings cleared): systemd-cryptenroll sees the same
+# PCR policy, says "already enrolled, executing no operation" and succeeds without doing anything
+mkdir -p "${work}/bin"
+cat >"${work}/bin/systemd-cryptenroll" <<'STUB'
+#!/bin/bash
+S="${STUB_STATE}"   # lines: slot type sealed-to
+echo "$*" >>"${S}.calls"
+wipe=0 tpm=0
+for a in "$@"; do case "${a}" in --tpm2-device=list) echo "/dev/tpmrm0 x y"; exit ;; --wipe-slot=tpm2) wipe=1 ;; --tpm2-device=auto) tpm=1 ;; esac; done
+if (( tpm )); then
+    [[ "${PASSWORD:-}" == right ]] || { echo "Password incorrect" >&2; exit 1; }
+    grep -q " tpm2 " "${S}" && { echo "This PCR set is already enrolled, executing no operation."; exit 0; }
+    echo "7 tpm2 ${THIS_TPM}" >>"${S}"
+elif (( wipe )); then sed -i "/ tpm2 /d" "${S}"
+else echo "SLOT TYPE"; awk '{ print $1, $2 }' "${S}"; fi
+STUB
+chmod +x "${work}/bin/systemd-cryptenroll"
+export STUB_STATE="${work}/slots" STATE_FILE="${work}/state" THIS_TPM=new
+OLDPATH="${PATH}"; PATH="${work}/bin:${PATH}"
+printf '1 recovery -\n2 tpm2 old\n' >"${STUB_STATE}"
+(set -e; export PASSWORD=wrong; enroll_tpm /dev/x no) >/dev/null 2>&1
+expect "re-seal with a wrong password fails" "$?" "1"
+expect "and keeps the old seal" "$(grep -c 'tpm2 old' "${STUB_STATE}")" "1"
+(set -e; export PASSWORD=right; enroll_tpm /dev/x no) >/dev/null 2>&1
+expect "re-seal works" "$?" "0"
+expect "after a TPM change the drive is sealed to the new TPM" "$(grep tpm2 "${STUB_STATE}")" "7 tpm2 new"
+: >"${STUB_STATE}.calls"; echo "1 recovery -" >"${STUB_STATE}"
+(set -e; export PASSWORD=right; enroll_tpm /dev/x no) >/dev/null 2>&1
+expect "a first enrolment is done once" "$(grep -c 'tpm2-device=auto' "${STUB_STATE}.calls")" "1"
+PATH="${OLDPATH}"
+
 echo
 if (( failures > 0 )); then
     echo "${failures} test(s) failed"

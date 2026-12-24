@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs a RudramOS image onto a disk file, laid out like the installer does it (EFI + /boot +
+# Installs a RudramOS image (with this checkout's system files on top) onto a disk file, laid out like the installer does it (EFI + /boot +
 # btrfs with a "root" subvolume, optionally inside LUKS2), for tools/vm-lab/lab.py. Run as root on
 # a throwaway Linux machine (GitHub runner): it formats only the disk file it creates.
 # Usage: setup.sh IMAGE WORK_DIR yes|no(encrypt)
@@ -8,7 +8,7 @@ IMAGE="$1" WORK="$2" ENCRYPT="$3"
 HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "${WORK}" "${WORK}/target"
 podman pull -q "${IMAGE}"
-podman build -q -t localhost/rudramos-lab --build-arg BASE="${IMAGE}" -f "${HERE}/Containerfile" "${HERE}"
+podman build -q -t localhost/rudramos-lab --build-arg BASE="${IMAGE}" -f "${HERE}/Containerfile" "${HERE}/../.."
 
 DISK="${WORK}/disk.raw"
 [[ ! -e "${DISK}" ]] || { echo "${DISK} exists already" >&2; exit 1; }

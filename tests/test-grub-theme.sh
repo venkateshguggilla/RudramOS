@@ -79,6 +79,29 @@ assert "windows-on puts it back" bash -c "[ \"\$(${WIN_COUNT})\" = 1 ]"
 bash "${TOOL}" off >/dev/null
 assert "the Windows entry doesn't depend on the theme" bash -c "[ \"\$(${WIN_COUNT})\" = 1 ]"
 
+# After a start that never finished (a bad update), the menu waits long enough to choose
+cat >"${work}/editenv" <<'STUB'
+#!/bin/bash
+echo "$*" >>"$(dirname "$0")/editenv.calls"
+[[ "$2" == create ]] && echo "# GRUB Environment Block" >"$1"
+[[ "$2" == set ]] && echo "$3" >>"$1"
+exit 0
+STUB
+chmod +x "${work}/editenv"
+export PCOS_GRUB_EDITENV="${work}/editenv"
+START="sed -n '/^### BEGIN RudramOS failed start$/,/^### END RudramOS failed start$/p' '${CUSTOM}'"
+bash "${TOOL}" >/dev/null
+assert "failed-start block added once" bash -c "[ \"\$(grep -c '^### BEGIN RudramOS failed start$' '${CUSTOM}')\" = 1 ]"
+assert "a start still marked pending: the menu waits 10 s" bash -c "${START} | grep -A1 'if \[ \"\${rudramos_start}\" = \"pending\" \]' | grep -q 'set timeout=10'"
+assert "every start is marked pending until it finished" bash -c "${START} | grep -q 'set rudramos_start=pending' && ${START} | grep -q 'save_env -f \${prefix}/grubenv rudramos_start'"
+assert "GRUB's settings file is created if missing" test -s "${PCOS_GRUB_DIR}/grubenv"
+assert "starting Windows is not a failed start" bash -c "sed -n '/menuentry \"Windows\"/,/^    }/p' '${CUSTOM}' | grep -q 'set rudramos_start=ok'"
+bash "${TOOL}" >/dev/null
+assert "running again: still one failed-start block" bash -c "[ \"\$(grep -c '^### BEGIN RudramOS failed start$' '${CUSTOM}')\" = 1 ]"
+assert "the user's own entries are still kept" grep -q 'My own entry' "${CUSTOM}"
+bash "${TOOL}" started >/dev/null
+assert "a finished start is marked ok" grep -q '^rudramos_start=ok$' "${PCOS_GRUB_DIR}/grubenv"
+
 echo
 if (( failures > 0 )); then echo "${failures} test(s) failed"; exit 1; fi
 echo "all tests passed"

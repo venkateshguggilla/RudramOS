@@ -1,5 +1,5 @@
-# RudramOS boot menu (GRUB theme). The menu is normally hidden; it appears when a boot failed or
-# when Shift / Esc is held at start-up. Installed into /boot by pcos-grub-theme.service.
+# RudramOS boot menu (GRUB theme). The menu shows for 1 second at every start (5 with Windows
+# on the PC, 10 after a start that never finished); any arrow key stops the countdown. Installed into /boot by pcos-grub-theme.service.
 #
 # Sizes must also work when the firmware only gives GRUB a small screen (800x600 or 1024x768):
 # GRUB grows the menu to fit at least a few entries, which pushed it over the labels below.
@@ -25,7 +25,7 @@ terminal-border: "0"
     selected_item_color = "#ffffff"
     item_height = 26
     item_padding = 8
-    item_spacing = 4
+    item_spacing = 14
     icon_width = 0
     icon_height = 0
     menu_pixmap_style = "menu_*.png"

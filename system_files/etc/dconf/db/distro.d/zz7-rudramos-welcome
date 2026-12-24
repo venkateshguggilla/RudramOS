@@ -1,0 +1,4 @@
+# GNOME's own "take the tour" window would open on top of Welcome to RudramOS at the first login.
+# It only opens when this version is older than the tour's last change.
+[org/gnome/shell]
+welcome-dialog-last-shown-version='999'

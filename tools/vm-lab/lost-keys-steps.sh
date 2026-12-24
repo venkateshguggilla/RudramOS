@@ -1,11 +1,10 @@
 #!/bin/bash
-# The README's "Lost all keys" steps, exactly as written there, for the lab.
-# Usage: lost-keys-steps.sh LUKS_PARTITION MOUNT_POINT   (recovery key on stdin)
-set -euo pipefail
-cryptsetup open "$1" sysroot -
-mount /dev/mapper/sysroot "$2"
-cd "$2"
-ls
-ls -d ostree/deploy/default/deploy/*/ || ls -d root/ostree/deploy/default/deploy/*/
-D=$(ls -d ostree/deploy/default/deploy/*/ | head -n1)
-cp "${D}usr/share/pcos/pam/pcos-admin.standard" "${D}etc/pam.d/pcos-admin"
+# The README's "Lost all keys" steps, as written there, for the lab.
+# Usage: lost-keys-steps.sh LUKS_PARTITION   (recovery key on stdin)
+set -euxo pipefail
+cryptsetup open "$1" pc -
+mkdir /tmp/pc
+mount /dev/mapper/pc /tmp/pc
+bash /tmp/pc/root/ostree/deploy/default/deploy/*/usr/libexec/pcos/pcos-reset-admin
+umount /tmp/pc
+cryptsetup close pc

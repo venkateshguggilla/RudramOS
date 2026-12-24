@@ -87,7 +87,18 @@ enroll_tpm() {
     local args=(--wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7)
     [[ "${pin}" == yes ]] && args+=(--tpm2-with-pin=yes)
     echo "Enter an existing unlock passphrase or recovery key when asked."
+    local before
+    before=$(systemd-cryptenroll "${dev}")
     systemd-cryptenroll "${args[@]}" "${dev}"
+    # A new seal always lands in another slot. If nothing changed, systemd-cryptenroll skipped the
+    # work because a seal with the same settings exists, even if that one belongs to a replaced or
+    # cleared TPM and can't open anything. The password was accepted just now, so replace it.
+    if [[ "$(systemd-cryptenroll "${dev}")" == "${before}" ]]; then
+        echo "Replacing the old TPM seal."
+        [[ -n "${PASSWORD:-}" ]] || echo "Enter the passphrase or recovery key once more."
+        systemd-cryptenroll --wipe-slot=tpm2 "${dev}"
+        systemd-cryptenroll "${args[@]}" "${dev}"
+    fi
     remember "tpm-pin=${pin}"
     echo "Done: the drive will unlock with the TPM$([[ "${pin}" == yes ]] && echo " + PIN") at next boot."
     has_slot "${dev}" recovery || echo "Reminder: create a recovery key too: sudo $(basename "$0") recovery-key"

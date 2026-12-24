@@ -1,7 +1,15 @@
-# TEST ONLY, never published: the published image plus a root command channel for the lab
-# (a virtio port that only exists inside QEMU). Nothing listens on the network.
+# TEST ONLY, never published: the published image, this checkout's system files on top (as
+# build.sh would install them), and a root command channel for the lab (a virtio port that only
+# exists inside QEMU). Nothing listens on the network. Build context: the repository.
 ARG BASE
 FROM ${BASE}
-COPY agent.py /usr/libexec/rudramos-lab-agent
-COPY rudramos-lab-agent.service /usr/lib/systemd/system/
-RUN chmod 0755 /usr/libexec/rudramos-lab-agent && systemctl enable rudramos-lab-agent.service
+COPY system_files /
+COPY build_files/gsconnect.gschema.override /tmp/zz-rudramos-gsconnect.gschema.override
+COPY tools/vm-lab/agent.py /usr/libexec/rudramos-lab-agent
+COPY tools/vm-lab/rudramos-lab-agent.service /usr/lib/systemd/system/
+RUN set -e; chmod 0755 /usr/libexec/rudramos-lab-agent /usr/bin/pcos-* /usr/libexec/pcos/*; \
+    G=/usr/share/pcos/grub/rudramos; (cd $G; find . -type f ! -name .stamp -print0 | sort -z | xargs -0 sha256sum | sha256sum >.stamp); \
+    for d in /usr/share/gnome-shell/extensions/rudramos-*/schemas; do glib-compile-schemas --strict $d; done; \
+    X=$(grep -rl --include='*GSConnect*.gschema.xml' 'GSConnect.Device"' /usr/share/glib-2.0/schemas /usr/share/gnome-shell/extensions/gsconnect@andyholmes.github.io | head -n1); \
+    mv /tmp/zz-rudramos-gsconnect.gschema.override "$(dirname $X)/"; glib-compile-schemas "$(dirname $X)"; \
+    dconf update; systemctl enable rudramos-lab-agent.service pcos-start-ok.service

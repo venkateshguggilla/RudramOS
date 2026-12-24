@@ -8,9 +8,14 @@
 # decided by GRUB itself at every start: only if Windows' boot manager is found on a drive does
 # the entry appear, and then the menu waits 5 seconds instead of 1.
 #
+# And after a start that never finished (a bad update), the menu waits 10 seconds, long enough to
+# choose the previous version: GRUB marks every start as pending in its grubenv file, and
+# pcos-start-ok.service marks it ok once the login screen is reached.
+#
 # Usage: pcos-grub-theme [apply]   install or update the theme (pcos-grub-theme.service, at boot)
 #        pcos-grub-theme off       use GRUB's plain menu from now on (Control Center → System)
 #        pcos-grub-theme on        back to the RudramOS theme
+#        pcos-grub-theme started   this start finished (pcos-start-ok.service)
 #        pcos-grub-theme windows-off | windows-on   leave Windows out of the menu, or back in
 set -euo pipefail
 
@@ -22,13 +27,17 @@ NO_WINDOWS="${PCOS_NO_WINDOWS_ENTRY:-/etc/pcos/no-windows-entry}"
 DEST="${GRUB}/themes/rudramos"
 CFG="${GRUB}/user.cfg"
 CUSTOM="${GRUB}/custom.cfg"
+GRUBENV="${GRUB}/grubenv"
+EDITENV="${PCOS_GRUB_EDITENV:-grub2-editenv}"
 BEGIN="### BEGIN RudramOS boot menu theme"
 END="### END RudramOS boot menu theme"
 WIN_BEGIN="### BEGIN RudramOS Windows entry"
 WIN_END="### END RudramOS Windows entry"
+FAIL_BEGIN="### BEGIN RudramOS failed start"
+FAIL_END="### END RudramOS failed start"
 
 case "${1:-apply}" in
-apply) ;;
+apply | started) ;;
 on) rm -f "${FLAG}" ;;
 off)
     mkdir -p "$(dirname "${FLAG}")"
@@ -40,7 +49,7 @@ windows-off)
     touch "${NO_WINDOWS}"
     ;;
 *)
-    echo "usage: $0 [apply|on|off|windows-on|windows-off]" >&2
+    echo "usage: $0 [apply|started|on|off|windows-on|windows-off]" >&2
     exit 2
     ;;
 esac
@@ -54,6 +63,12 @@ if [[ "${GRUB}" == /boot/grub2 ]] && findmnt -no OPTIONS /boot 2>/dev/null | tr 
     remount=1
 fi
 trap '[[ ${remount} == 1 ]] && mount -o remount,ro /boot || true' EXIT
+
+if [[ "${1:-apply}" == started ]]; then
+    [[ -s "${GRUBENV}" ]] || exit 0
+    "${EDITENV}" "${GRUBENV}" set rudramos_start=ok
+    exit 0
+fi
 
 remove_block() {
     [[ -f "${CFG}" ]] && sed -i "/^${BEGIN}\$/,/^${END}\$/d" "${CFG}"
@@ -70,6 +85,10 @@ if [ \"\${grub_platform}\" = \"efi\" ]; then
       insmod part_gpt
       insmod fat
       insmod chain
+      if [ -s \${prefix}/grubenv ]; then
+        set rudramos_start=ok
+        save_env -f \${prefix}/grubenv rudramos_start
+      fi
       search --no-floppy --file --set=root /EFI/Microsoft/Boot/bootmgfw.efi
       chainloader /EFI/Microsoft/Boot/bootmgfw.efi
     }
@@ -93,6 +112,26 @@ update_windows_entry() {
     echo "Windows entry added (shown only when Windows is found)"
 }
 update_windows_entry
+
+FAIL_BLOCK="${FAIL_BEGIN}
+if [ -s \${prefix}/grubenv ]; then
+  load_env -f \${prefix}/grubenv rudramos_start
+  if [ \"\${rudramos_start}\" = \"pending\" ]; then
+    set timeout=10
+  fi
+  set rudramos_start=pending
+  save_env -f \${prefix}/grubenv rudramos_start
+fi
+${FAIL_END}"
+
+update_failed_start() {
+    [[ -s "${GRUBENV}" ]] || "${EDITENV}" "${GRUBENV}" create || return 0
+    [[ "$(sed -n "/^${FAIL_BEGIN}\$/,/^${FAIL_END}\$/p" "${CUSTOM}" 2>/dev/null)" == "${FAIL_BLOCK}" ]] && return 0
+    [[ -f "${CUSTOM}" ]] && sed -i "/^${FAIL_BEGIN}\$/,/^${FAIL_END}\$/d" "${CUSTOM}"
+    printf '%s\n' "${FAIL_BLOCK}" >>"${CUSTOM}"
+    echo "The boot menu waits longer after a failed start"
+}
+update_failed_start
 
 if [[ -e "${FLAG}" ]]; then
     remove_block

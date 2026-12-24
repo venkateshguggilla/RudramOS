@@ -1,5 +1,11 @@
 # RudramOS: the trishul art behind the login screen (extension rudramos-login-background@rudramos,
 # which only runs on the login screen), and the Trishul look. Remove this file and run "dconf update"
 # for the plain one.
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/pcos/login-background.jpg'
+picture-uri-dark='file:///usr/share/pcos/login-background.jpg'
+picture-options='zoom'
+primary-color='#000000'
+
 [org/gnome/shell]
 enabled-extensions=['rudramos-login-background@rudramos', 'rudramos-trishul@rudramos']

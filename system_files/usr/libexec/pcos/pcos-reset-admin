@@ -1,0 +1,27 @@
+#!/bin/bash
+# All security keys lost in Strong mode: puts admin approval back to Standard (password only).
+# Runs from another system, such as the RudramOS installer USB, after opening this PC's drive with
+# the disk passphrase or recovery key and mounting it (README, "Lost all keys"):
+#   bash /tmp/pc/root/ostree/deploy/default/deploy/*/usr/libexec/pcos/pcos-reset-admin
+# Changes every installed version on that drive, so it doesn't matter which one starts.
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+deploys=$(cd "${here}/../../../.." && pwd)
+if [[ "${deploys}" != */ostree/deploy/*/deploy ]]; then
+    echo "This runs from an installer USB on the drive of a locked-out PC. On the PC itself: pcos-admin-mode standard" >&2
+    exit 1
+fi
+
+done=0
+for d in "${deploys}"/*/; do
+    [[ -f "${d}usr/share/pcos/pam/pcos-admin.standard" && -d "${d}etc/pam.d" ]] || continue
+    # Written into the existing files, so they keep their security labels
+    cat "${d}usr/share/pcos/pam/pcos-admin.standard" >"${d}etc/pam.d/pcos-admin"
+    mkdir -p "${d}etc/pcos"
+    echo standard >"${d}etc/pcos/admin-mode"
+    done=$((done + 1))
+done
+(( done > 0 )) || { echo "No RudramOS version found in ${deploys}" >&2; exit 1; }
+sync
+echo "Admin approval is back to Standard mode (password only) on ${done} installed version(s). Restart the PC without the USB."

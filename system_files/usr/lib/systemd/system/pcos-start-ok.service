@@ -1,0 +1,12 @@
+[Unit]
+Description=RudramOS: this start finished (the boot menu waits longer after one that did not)
+RequiresMountsFor=/boot
+ConditionPathIsDirectory=/boot/grub2
+After=graphical.target pcos-grub-theme.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/pcos/pcos-grub-theme started
+
+[Install]
+WantedBy=graphical.target

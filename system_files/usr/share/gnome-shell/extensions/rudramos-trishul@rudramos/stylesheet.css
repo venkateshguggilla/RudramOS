@@ -25,7 +25,8 @@
 .rudramos-trishul #panel #panelLeft { margin-left: 10px; }
 .rudramos-trishul #panel #panelRight { margin-right: 10px; }
 .rudramos-trishul #panel #panelCenter { padding: 0 34px; font-size: 14pt; }
-/* Nothing is in the left island on the login and lock screens */
+/* Nothing is in the left island on the login and lock screens, nor in the middle one when locked */
+.rudramos-trishul #panel.unlock-screen #panelCenter,
 .rudramos-trishul #panel.login-screen #panelLeft,
 .rudramos-trishul #panel.unlock-screen #panelLeft { border-image: none; padding: 0; margin: 0; }
 .rudramos-trishul #panel .panel-button {

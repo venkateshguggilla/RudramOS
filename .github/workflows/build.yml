@@ -76,6 +76,7 @@ jobs:
           bash tests/test-gpu-detect.sh
           bash tests/test-disk-security.sh
           bash tests/test-admin-mode.sh
+          bash tests/test-reset-admin.sh
           bash tests/test-app-guard.sh
           bash tests/test-browser-extensions.sh
           bash tests/test-network.sh

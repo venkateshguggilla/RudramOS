@@ -1,4 +1,5 @@
-# RudramOS virtual PC lab (docs/SECURITY_REVIEW.md): installs a published image on a virtual PC
+# RudramOS virtual PC lab (docs/SECURITY_REVIEW.md): installs a published image, with this branch's
+# system files on top, on a virtual PC
 # with an encrypted drive and a TPM, then scans it from the network or breaks it on purpose and
 # checks the documented way back. Publishes nothing. Screenshots are an artifact.
 name: VM lab
@@ -13,7 +14,7 @@ on:
         options: [rudramos, rudramos-nvidia, rudramos-nvidia-legacy]
   push:
     branches: [phase13-lab]
-    paths: ['tools/vm-lab/**', '.github/workflows/vm-lab.yml']
+    paths: ['tools/vm-lab/**', '.github/workflows/vm-lab.yml', 'system_files/**']
 
 permissions:
   contents: read

@@ -280,7 +280,9 @@ systemd-run -q --unit=lab-listen python3 /run/listen.py; sleep 2; systemctl is-a
             log(f"{label} {'IPv6' if six else 'IPv4'}: tcp {t['tcp'] or 'none listed'} {list(t['default'].values())} | udp "
                 f"{ {p: s for p, s in u['udp'].items() if s != 'open|filtered'} or 'no answers'}")
             got["tcp"] |= {p for p, s in t["tcp"].items() if s != "filtered"}
-            got["udp"] |= {p for p, s in u["udp"].items() if s in ("open", "closed")}
+            # 546: IPv6 address replies (DHCPv6) must get in from the local link, so a neighbour's probe
+            # gets "closed" there. Accepted risk (docs/SECURITY_REVIEW.md); "open" would not be.
+            got["udp"] |= {p for p, s in u["udp"].items() if s == "open" or (s == "closed" and not (p == 546 and six))}
             if any("filtered" not in d for d in t["default"].values()):
                 got["tcp"].add(0)  # nmap summed up answering ports
         return got
@@ -299,7 +301,7 @@ systemd-run -q --unit=lab-listen python3 /run/listen.py; sleep 2; systemctl is-a
     # 3. Home, nothing shared
     vm.sh(f"pcos-network trust {uuid} home; pcos-network status")
     g = reachable("HOME, nothing shared")
-    check(not g["tcp"] and not g["udp"], f"Home network, nothing shared: nothing answers{'' if not (g['tcp'] or g['udp']) else ' ' + str(g)}")
+    check(not g["tcp"] and not g["udp"], f"Home network, nothing shared: nothing is reachable{'' if not (g['tcp'] or g['udp']) else ' ' + str(g)}")
     # 4. Home, sharing turned on: exactly that and nothing else
     vm.sh("pcos-network share lan-share on; pcos-network status")
     g = reachable("HOME, LAN Share on")
@@ -381,7 +383,8 @@ def tpm() -> None:
 
 def sudo_works(vm: VM) -> bool:
     # sudo as the user with the right password, as in a terminal
-    return vm.sh(f"runuser -u {USER} -- sudo -k -S -p '' id -u", 40, PASSWORD + "\n")[1].strip().endswith("0")
+    rc, out = vm.sh(f"runuser -u {USER} -- sudo -k -S -p '' id -u", 40, PASSWORD + "\n")
+    return rc == 0 and "0" in out.split()
 
 
 def admin() -> None:
@@ -401,7 +404,7 @@ def admin() -> None:
     def plug(name: str | None) -> None:
         vm.sh("systemctl stop lab-key 2>/dev/null; sleep 1; " + (
             f"systemd-run -q --collect --unit=lab-key python3 /run/softkey.py /run/lab-{name}; sleep 3; "
-            "fido2-token -L || journalctl -u lab-key -o cat | tail -5" if name else "true"))
+            "systemctl is-active lab-key" if name else "true"), quiet=True)
 
     for name in ("main", "backup"):
         plug(name)
@@ -439,8 +442,8 @@ def admin() -> None:
 
     # README, "Lost all keys", done from another system as the installer USB's shell would
     script = os.path.join(HERE, "lost-keys-steps.sh")
-    rc, out = host(f"L=$(losetup -fP --show {WORK}/disk.raw); udevadm settle; bash {script} ${{L}}p3 {WORK}/target; rc=$?; "
-                   f"umount -R {WORK}/target; cryptsetup close sysroot; losetup -d $L; exit $rc", 120, recovery)
+    rc, out = host(f"L=$(losetup -fP --show {WORK}/disk.raw); udevadm settle; bash {script} ${{L}}p3; rc=$?; "
+                   f"losetup -d $L; exit $rc", 120, recovery)
     log(out)
     check(rc == 0, "README steps from another system, drive opened with the recovery key")
     vm = VM()
@@ -463,23 +466,23 @@ def update() -> None:
     rc, out = host(f"""set -e
       printf 'FROM localhost/rudramos-lab\\nRUN rm -f /usr/lib/systemd/systemd && ln -s /nowhere /usr/lib/systemd/systemd\\n' >{WORK}/Broken
       podman build -q -t {HOST_IP}:5000/broken:latest -f {WORK}/Broken {WORK}
-      podman run -d --name reg -p 5000:5000 docker.io/library/registry:2
+      podman run -d --name reg --network=host docker.io/library/registry:2
       sleep 3; podman push -q --tls-verify=false --compression-format gzip --compression-level 1 {HOST_IP}:5000/broken:latest""", 900)
     if not check(rc == 0, "Broken update ready"):
         log(out[-3000:])
         return
     vm = VM()
     check(vm.up(150), "PC starts")
-    vm.sh("systemctl mask --now uupd.timer 2>&1; cat /etc/containers/policy.json | head -40")
+    vm.sh("systemctl mask --now uupd.timer 2>&1; true")
     # The lab's own registry is allowed only here: a RudramOS PC takes nothing unsigned
-    rc, _ = vm.sh(f"printf '[[registry]]\\nlocation=\"{HOST_IP}:5000\"\\ninsecure=true\\n' >/etc/containers/registries.conf.d/99-lab.conf; "
+    rc, out = vm.sh(f"printf '[[registry]]\\nlocation=\"{HOST_IP}:5000\"\\ninsecure=true\\n' >/etc/containers/registries.conf.d/99-lab.conf; "
                   f"bootc switch --quiet {HOST_IP}:5000/broken:latest", 120)
-    check(rc != 0, "An unsigned update from an unknown source is refused")
+    check(rc != 0 and re.search("polic|signature|rejected", out), "An unsigned update from an unknown source is refused")
     vm.sh("""echo '{"default":[{"type":"insecureAcceptAnything"}]}' >/etc/containers/policy.json""")
     rc, _ = vm.sh(f"bootc switch --quiet {HOST_IP}:5000/broken:latest", 900)
     check(rc == 0, "Broken update installed")
     log(str(deployment(vm)))
-    time.sleep(125)  # past greenboot-style "this start was fine" timers (boot_success after 2 minutes)
+    vm.sh("systemctl is-active pcos-start-ok; grub2-editenv /boot/grub2/grubenv list; cat /boot/grub2/custom.cfg")
     vm.off()
 
     vm = VM()
@@ -487,29 +490,18 @@ def update() -> None:
     vm.shot("01-broken-start")
     vm.kill()
 
-    # Next start, touching nothing: does the menu show by itself?
+    # Next start: the menu waits by itself, long enough to choose
     vm = VM()
-    for i in range(1, 9):
-        time.sleep(2)
-        vm.shot(f"02-second-start-{i * 2:02d}s")
-    menu_alone = vm.up(70)
-    vm.shot("02-second-start-end")
-    log(f"started by itself on the second try: {menu_alone}")
-    vm.kill()
-
-    # USER_GUIDE: hold Shift / press Esc until the menu, down, Enter
-    vm = VM()
-    for _ in range(24):
-        vm.key("esc")
-        time.sleep(0.3)
-    vm.shot("03-menu-esc")
-    ok = False
+    for i in range(1, 8):
+        time.sleep(1.5)
+        vm.shot(f"02-second-start-{i}")
     vm.key("down")
-    vm.shot("04-menu-second-entry")
+    time.sleep(1)
+    vm.shot("03-menu-second-entry")
     vm.key("ret")
     ok = vm.up(120)
-    vm.shot("05-after-choice")
-    check(ok, "User guide steps: Esc, second entry, Enter starts the previous version")
+    vm.shot("04-after-choice")
+    check(ok, "After the failed start the menu waits: second entry, Enter starts the previous version")
     if not ok:
         vm.kill()
         return
@@ -521,6 +513,9 @@ def update() -> None:
     vm = VM()
     check(vm.up(150), "Next start, touching nothing: starts the working version")
     check("broken" not in str(deployment(vm)["booted"]), "It stays on the working version")
+    time.sleep(20)
+    out = vm.sh("systemctl is-active graphical.target pcos-start-ok; grub2-editenv /boot/grub2/grubenv list")[1]
+    check("rudramos_start=ok" in out, "A finished start is remembered: the menu is short again")
     vm.off()
 
 
@@ -548,8 +543,8 @@ def login() -> None:
     rc, out = vm.sh(f"loginctl list-sessions --no-legend; loginctl show-user {USER} -p State")
     check("State=active" in out, "Signing in on the real login screen works")
     vm.sh(f"install -d -o {USER} -g {USER} /var/home/{USER}/.config/x; runuser -u {USER} -- pcos-setup --help | head -5")
-    vm.key("alt", "f4")
-    time.sleep(4)
+    vm.key("meta_l")  # out of the overview GNOME starts in
+    time.sleep(3)
     vm.shot("04-desktop")
     vm.key("meta_l", "l")
     time.sleep(6)
@@ -564,8 +559,11 @@ def login() -> None:
     vm.shot("07-unlocked")
     out = vm.sh(f"loginctl show-session $(loginctl list-sessions --no-legend | awk '$3==\"{USER}\"&&$4!=\"-\"{{print $1; exit}}') -p LockedHint")[1]
     check("LockedHint=no" in out, "The password unlocks")
-    vm.sh("journalctl -b --no-pager _COMM=gnome-shell | grep -iE 'JS ERROR|trishul|rudramos' | head -30")
-    vm.sh("systemctl --failed --no-legend; journalctl -b -p err --no-pager -o cat | sort | uniq -c | sort -rn | head -30")
+    rc, out = vm.sh("journalctl -b --no-pager -o cat _COMM=gnome-shell | grep -E 'JS ERROR|Failed to load background' | sort | uniq -c")
+    check(not out.strip(), "No errors from GNOME Shell or the RudramOS extensions")
+    vm.sh("systemctl --failed --no-legend; systemctl status --no-pager -l bootloader-update | tail -12")
+    vm.sh("journalctl -b -p err --no-pager -o cat | grep -v plugdev | sort | uniq -c | sort -rn | head -20")
+    vm.sh(f"runuser -u {USER} -- systemctl --user --failed --no-legend 2>&1 | head; pcos-look status 2>&1 | head -3")
     vm.off()
 
 
@@ -600,41 +598,42 @@ print(json.dumps({f.__name__: best(f) for f in (cpu, memory, syscalls, files, pr
 FLAGS = ["slab_nomerge", "init_on_alloc=1", "init_on_free=1", "page_alloc.shuffle=1", "randomize_kstack_offset=on", "vsyscall=none"]
 
 
+STATES = {
+    "all": FLAGS,
+    "no init_on_free": [f for f in FLAGS if f != "init_on_free=1"] + ["init_on_free=0"],
+    "none": ["init_on_alloc=0", "init_on_free=0", "page_alloc.shuffle=0", "randomize_kstack_offset=off"],
+}
+
+
 def perf() -> None:
-    data: dict[str, list[dict]] = {"on": [], "off": []}
+    data: dict[str, list[dict]] = {k: [] for k in STATES}
     vm = VM()
     check(vm.up(150), "PC starts")
     cmdline = vm.sh("cat /proc/cmdline")[1]
     check(all(f in cmdline.split() for f in FLAGS), "The hardening flags are active on an installed PC")
-    vm.sh("systemctl set-default multi-user.target; systemctl mask uupd.timer")
-    state = "on"
-    for nxt in ("off", "on", "off", "on", "off", None):
-        time.sleep(15)
+    vm.sh("systemctl set-default multi-user.target; systemctl mask uupd.timer brew-preinstall")
+    order = ["all", "no init_on_free", "none"] * 3
+    every = sorted({f for s in STATES.values() for f in s})
+    for i, state in enumerate(order):
+        time.sleep(10)
+        c = vm.sh("cat /proc/cmdline", quiet=True)[1].split()
+        check(all(f in c for f in STATES[state]), f"round {i // 3 + 1}: started with {state}")
         vm.sh("mkdir -p /run/b; cat >/run/b/bench.py", stdin=BENCH, quiet=True)
         out = vm.sh("python3 /run/b/bench.py", 170, quiet=True)[1]
         data[state].append(json.loads(out.strip().splitlines()[-1]))
-        log(f"flags {state}: {data[state][-1]}")
-        if nxt is None:
-            vm.off()
-            break
-        # init_on_alloc may be on by default in the kernel, so "off" says so explicitly
-        off = "slab_nomerge= init_on_alloc=0 init_on_free=0 page_alloc.shuffle=0 randomize_kstack_offset=off".split()[1:]
-        if nxt == "off":
-            args = [f"--delete-if-present={f}" for f in FLAGS] + [f"--append={f}" for f in off]
-        else:
-            args = [f"--delete-if-present={f}" for f in off] + [f"--append={f}" for f in FLAGS]
-        rc, _ = vm.sh("rpm-ostree kargs " + " ".join(args), 170)
+        log(f"{state}: " + ", ".join(f"{k} {v:.3f}" for k, v in data[state][-1].items()))
+        if i + 1 < len(order):
+            vm.sh("rpm-ostree kargs " + " ".join([f"--delete-if-present={f}" for f in every]
+                                                 + [f"--append={f}" for f in STATES[order[i + 1]]]), 170, quiet=True)
         vm.off()
-        vm = VM()
-        vm.up(150)
-        c = vm.sh("cat /proc/cmdline", quiet=True)[1].split()
-        state = "on" if "init_on_free=1" in c else "off"
-        check(state == nxt, f"started with flags {nxt}")
-    log("median seconds, flags on vs off:")
-    for k in data["on"][0]:
-        a, b = [d[k] for d in data["on"]], [d[k] for d in data["off"]]
-        ma, mb = statistics.median(a), statistics.median(b)
-        log(f"  {k:9} on {ma:.3f}  off {mb:.3f}  {100 * (ma / mb - 1):+.1f} %   runs on {[round(x, 3) for x in a]} off {[round(x, 3) for x in b]}")
+        if i + 1 < len(order):
+            vm = VM()
+            vm.up(150)
+    log("median seconds (cost compared with no flags):")
+    for k in data["all"][0]:
+        base = statistics.median(d[k] for d in data["none"])
+        log(f"  {k:9}" + "".join(f" | {s}: {statistics.median(d[k] for d in v):.3f} ({100 * (statistics.median(d[k] for d in v) / base - 1):+.1f} %) "
+                                 f"{[round(d[k], 2) for d in v]}" for s, v in data.items()))
 
 
 if __name__ == "__main__":
