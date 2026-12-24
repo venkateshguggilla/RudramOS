@@ -17,7 +17,8 @@ sfdisk -q "${DISK}" <<'P'
 label: gpt
 size=512M, type=uefi
 size=1G, type=linux
-type=linux
+size=38G, type=linux
+size=1M, type=21686148-6449-6E6F-744E-656564454649
 P
 LOOP=$(losetup -fP --show "${DISK}")
 udevadm settle
