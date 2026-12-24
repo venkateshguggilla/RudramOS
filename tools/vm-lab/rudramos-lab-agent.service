@@ -1,0 +1,10 @@
+[Unit]
+Description=RudramOS VM lab: run test commands from the virtio port
+
+[Service]
+ExecStart=/usr/libexec/rudramos-lab-agent
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,7 @@
+# TEST ONLY, never published: the published image plus a root command channel for the lab
+# (a virtio port that only exists inside QEMU). Nothing listens on the network.
+ARG BASE
+FROM ${BASE}
+COPY agent.py /usr/libexec/rudramos-lab-agent
+COPY rudramos-lab-agent.service /usr/lib/systemd/system/
+RUN chmod 0755 /usr/libexec/rudramos-lab-agent && systemctl enable rudramos-lab-agent.service
