@@ -100,6 +100,7 @@ Open **RudramOS Control Center** from the app grid (or run `pcos-control`). Ever
 | **Updates** | See whether RudramOS is up to date (checked without a password), **Update now**, **Restart** to finish, **Roll back** to the previous version, see when the next automatic update runs |
 | Security | Admin protection (Standard / Strong), register and test security keys |
 | Apps | Approve a downloaded program, turn app approval on or off, approve or remove browser extensions |
+| **Appearance** | Switch the desktop look (**Trishul** or **Classic**), dark or light style, wallpaper |
 | **Phone** | Phone link on or off, pair a phone, choose what each paired phone may do, **Show screen**, pair over Wi-Fi |
 | Network | Mark a network Home or Public, turn sharing on or off |
 | USB | Approve waiting devices, choose the USB protection mode |
@@ -197,6 +198,7 @@ RudramOS is themed around Shiva's eyes and the trishul:
   ```bash
   sudo systemctl start pcos-grub-theme
   ```
+- **Trishul look (default):** the top bar as three islands, like the three tilak lines, with the app search box in the left one; the dock down the left side; square app windows with a red edge on the active one; red line icons on cut black tiles; the Rajdhani font. **Classic** (one bar, slim bottom dock, GNOME's icons) is one click away in Control Center → **Appearance**, or `pcos-look classic`. Parts: the `rudramos-trishul@rudramos` shell extension, the `RudramOS` icon theme (`tools/make-icons.py`), `pcos-look`, and the defaults in `zz9-rudramos-look`. Apps that draw their own insides, like Firefox, only get the new icon.
 - **Desktop:** the "RudramOS Trishul" wallpaper (also on the lock screen), GNOME's **red** accent and dark style. A second wallpaper, "RudramOS Emblem", is in Settings → Appearance. These are defaults, so change them freely.
 - **Logo:** the trishul emblem on the login screen, in Settings → About and on the top-bar menu button.
 - **The name RudramOS everywhere people see it:** Settings → About ("RudramOS 2026.10.27 (based on Fedora 44)"), the boot menu, the installer, the computer's default name (`rudramos`), terminal windows (a one-line greeting; `fastfetch` shows the trishul), the app grid (**RudramOS Guide**, **System Update** opens Control Center → Updates) and the top-left menu's Documentation item. Bluefin's community links and monthly wallpapers are gone, and the leftover Fedora logo images show the trishul. Hide the terminal greeting with `touch ~/.config/pcos/no-terminal-greeting`.

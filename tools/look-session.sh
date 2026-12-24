@@ -29,7 +29,7 @@ mkdir -p ~/Documents ~/Downloads ~/Music ~/Pictures ~/Videos ~/Projects
 shot desktop 2
 
 nautilus ~ >/dev/null 2>&1 &
-/usr/bin/pcos-control --page network >/dev/null 2>&1 &
+/usr/bin/pcos-control --page appearance >/dev/null 2>&1 &
 sleep 7
 evaljs 'const w = global.get_window_actors().map(a => a.meta_window); w.forEach((m, i) => m.move_resize_frame(true, 110 + i * 745, 440, 730, 440)); w.map(m => m.title + " " + m.wm_class).join("; ")'
 shot windows 2

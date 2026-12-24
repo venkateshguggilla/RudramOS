@@ -28,8 +28,17 @@ the app grid (**Welcome to RudramOS**).
 down (Welcome → Disk encryption, or Control Center → Disk).
 
 ## Finding and opening apps
-Type in the **Search apps** box at the left end of the dock. Matching apps are listed above it:
-click one, or pick it with the arrow keys and press **Enter**. **Esc** closes the list.
+Type in the **Search apps** box at the top left (in the Classic look: at the left end of the dock).
+Matching apps are listed next to it: click one, or pick it with the arrow keys and press **Enter**.
+**Esc** closes the list.
+
+## Changing the look
+Control Center → **Appearance**. **Trishul** has three islands on top, the dock down the left side and
+red line icons. **Classic** has one bar on top and a slim dock at the bottom. Press **Use** to switch:
+it changes at once, needs no password, and only affects you. Apps that are already open change
+their window style when you open them again. **Dark style** works with both looks.
+
+Fonts, icons or a wallpaper you chose yourself stay as they are when you switch.
 
 ## Installing apps
 Open **App Store** (in the dock, a shopping bag). Find an app, press **Install**, and approve with

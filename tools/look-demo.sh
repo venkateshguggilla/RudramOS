@@ -33,6 +33,7 @@ dconf update
 chmod 1777 /tmp
 mkdir -p /var/home
 useradd -m demo
+command -v dbus-run-session >/dev/null || dnf5 install -y -q dbus-daemon >/dev/null  # not in Fedora 45's base
 export XDG_RUNTIME_DIR=/run/user/$(id -u demo)
 mkdir -p "${XDG_RUNTIME_DIR}" /run/dbus
 chown demo: "${XDG_RUNTIME_DIR}" "${OUT}"

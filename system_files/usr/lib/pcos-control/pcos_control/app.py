@@ -60,6 +60,14 @@ UPDATE = "/usr/libexec/pcos/pcos-update"
 APP_STORE = "/usr/libexec/pcos/pcos-app-store"
 GRUB_THEME = "/usr/libexec/pcos/pcos-grub-theme"
 PHONE = "/usr/bin/pcos-phone"
+LOOK = "/usr/bin/pcos-look"
+LOOK_PICTURES = "/usr/share/pcos/looks"
+
+# Desktop looks (pcos-look), in the order shown on the Appearance page
+LOOKS = [
+    ("trishul", "Trishul", "Three islands on top, dock at the side, square windows with a red edge, red line icons."),
+    ("classic", "Classic", "One bar on top, a slim dock at the bottom, rounded windows, GNOME's own icons."),
+]
 
 # GSConnect plugins a paired phone can use, in the order shown on the Phone page
 PHONE_PERMISSIONS = [
@@ -112,13 +120,14 @@ class Window(Adw.ApplicationWindow):
         self.stack = Adw.ViewStack()
         self.pages: dict[str, Adw.PreferencesPage] = {}
         self.groups: dict[str, list[Adw.PreferencesGroup]] = {}
-        # Pages in a sidebar, like GNOME Settings (ten names don't fit as tabs)
+        # Pages in a sidebar, like GNOME Settings (this many names don't fit as tabs)
         sidebar = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
         sidebar.add_css_class("navigation-sidebar")
         order: list[str] = []
         titles: dict[str, str] = {}
         for name, title, icon in (
             ("updates", "Updates", "software-update-available-symbolic"),
+            ("appearance", "Appearance", "preferences-desktop-appearance-symbolic"),
             ("security", "Security", "security-high-symbolic"),
             ("apps", "Apps", "application-x-executable-symbolic"),
             ("phone", "Phone", "phone-symbolic"),
@@ -229,6 +238,7 @@ class Window(Adw.ApplicationWindow):
                 "updates": updates,
                 "operation": status.system_operation(),
                 "boot_menu": status.boot_menu_theme_on(),
+                "look": status.look(),
                 "admin": status.admin_status(),
                 "apps": status.apps_status(),
                 "network": status.network_status(),
@@ -258,6 +268,7 @@ class Window(Adw.ApplicationWindow):
         if self._operation and not self._poll_id:
             self._poll_id = GLib.timeout_add_seconds(5, self._poll)
         self._set_groups("updates", self._updates(data["updates"]))
+        self._set_groups("appearance", self._appearance(data["look"]))
         self._set_groups("security", self._security(data["admin"]))
         self._set_groups("apps", self._apps(data["apps"]))
         self._set_groups("phone", self._phone(data["phone"], data["network"]))
@@ -318,6 +329,38 @@ class Window(Adw.ApplicationWindow):
             group("Software update", "", [state, check]),
             group("This PC", "", this_pc),
             group("If something goes wrong", "The previous version is always kept, so going back is safe.", back),
+        ]
+
+    def _appearance(self, look: str) -> list[Adw.PreferencesGroup]:
+        looks: list[Gtk.Widget] = []
+        for name, title, subtitle in LOOKS:
+            if name == look:
+                row = info_row(f"✓ {title}", subtitle)
+            else:
+                row = button_row(title, subtitle, "Use", lambda n=name, t=title: self._user_cmd(
+                    [LOOK, n], f"{t} look is on. Reopen apps to change their windows too."), suggested=True)
+            picture = f"{LOOK_PICTURES}/{name}/preview.jpg"
+            if GLib.file_test(picture, GLib.FileTest.EXISTS):
+                row.add_prefix(Gtk.Picture(file=Gio.File.new_for_path(picture), width_request=240, height_request=135,
+                                           content_fit=Gtk.ContentFit.COVER, can_shrink=True,
+                                           margin_top=10, margin_bottom=10, margin_end=6,
+                                           alternative_text=f"The {title} desktop"))
+            looks.append(row)
+        if look == "custom":
+            looks.append(info_row("Your own mix", "You changed some settings yourself. Choosing a look keeps those."))
+
+        dark = Adw.SwitchRow(title="Dark style", subtitle="Works with both looks.")
+        try:
+            settings = Gio.Settings(schema_id="org.gnome.desktop.interface")
+            dark.set_active(settings.get_string("color-scheme") == "prefer-dark")
+            dark.connect("notify::active", lambda r, _p: settings.set_string(
+                "color-scheme", "prefer-dark" if r.get_active() else "default"))
+        except (TypeError, GLib.Error):
+            dark.set_sensitive(False)
+        return [
+            group("Look", "Changes at once, just for you. No password needed.", looks),
+            group("", "", [dark, button_row("Wallpaper", "Choose a picture in Settings.", "Open", lambda: Gio.Subprocess.new(
+                ["gnome-control-center", "background"], Gio.SubprocessFlags.NONE))]),
         ]
 
     def _security(self, s: status.AdminStatus) -> list[Adw.PreferencesGroup]:
@@ -939,7 +982,7 @@ class App(Adw.Application):
 
 
 def main() -> int:
-    """pcos-control [--page updates|security|apps|phone|network|usb|privacy|disk|graphics|system]"""
+    """pcos-control [--page updates|appearance|security|apps|phone|network|usb|privacy|disk|graphics|system]"""
     argv = list(sys.argv)
     page = ""
     if "--page" in argv:

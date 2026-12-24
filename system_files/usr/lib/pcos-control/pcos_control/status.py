@@ -351,6 +351,15 @@ def system_operation(proc: str = "/proc") -> Operation | None:
     return min(found, key=lambda f: (f[0], f[1].started))[1] if found else None
 
 
+def look(tool: str = "/usr/bin/pcos-look", run=subprocess.run) -> str:
+    """The desktop look of this user: trishul, classic, or custom (a mix, or it can't be read)."""
+    try:
+        out = run([tool, "status"], capture_output=True, text=True, timeout=20).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return "custom"
+    return out if out in ("trishul", "classic") else "custom"
+
+
 def boot_menu_theme_on(flag: str = "/etc/pcos/no-grub-theme") -> bool:
     return not os.path.exists(flag)
 

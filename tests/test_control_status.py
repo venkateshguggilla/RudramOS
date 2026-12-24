@@ -182,8 +182,6 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(s.staged_image, "")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 def update_run(deployments, digest=None, timer="Wed 2026-10-21 04:00:00 IST"):
@@ -289,3 +287,15 @@ class OperationTests(unittest.TestCase):
     def test_bootc_from_a_terminal(self):
         self.add(20, ["bootc", "upgrade"])
         self.assertEqual(status.system_operation(self.proc).kind, "update")
+
+
+class LookTests(unittest.TestCase):
+    def test_known_looks_and_anything_else(self):
+        self.assertEqual(status.look(run=fake_run({"pcos-look": "trishul\n"})), "trishul")
+        self.assertEqual(status.look(run=fake_run({"pcos-look": "classic\n"})), "classic")
+        self.assertEqual(status.look(run=fake_run({"pcos-look": "Couldn't read"})), "custom")
+        self.assertEqual(status.look(run=fake_run({})), "custom")
+
+
+if __name__ == "__main__":
+    unittest.main()
