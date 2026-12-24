@@ -342,7 +342,8 @@ fi
 chmod 0755 /usr/bin/pcos-look
 gtk-update-icon-cache -q -t -f /usr/share/icons/RudramOS
 fc-cache -f /usr/share/fonts/rajdhani
-fc-list | grep -q 'Rajdhani' || { echo "ERROR: Rajdhani font not installed" >&2; exit 1; }
+# (not "fc-list | grep -q": with pipefail that fails when grep stops reading early)
+[[ -n "$(fc-list Rajdhani)" ]] || { echo "ERROR: Rajdhani font not installed" >&2; exit 1; }
 
 ### RudramOS name and look everywhere (os-release, terminal, menus, logos, wallpapers)
 chmod 0755 /usr/libexec/pcos/pcos-user-branding
