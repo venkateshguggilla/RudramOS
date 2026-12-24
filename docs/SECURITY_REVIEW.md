@@ -45,9 +45,10 @@ prompts and logs. Each finding below was fixed with a test that fails without th
 - **Fan control needs no password for the logged-in user** (`allow_active=yes`): changing a fan's
   speed can't overheat the PC because the critical-temperature override always runs every fan at full
   speed, and lowering a safety limit needs an admin.
-- **GSConnect's powerful phone permissions are on by default** for a newly paired phone ("Control this
-  PC": remote mouse and keyboard; "Run commands"). Pairing itself must be accepted on both devices and
-  only works on Home networks. Recommendation for a later change: default these two off.
+- **A neighbour on the same network can tell that a PC is there.** IPv6 address replies (DHCPv6, UDP
+  546) must get in from the local link, so a probe of that one port gets "closed" back. Nothing
+  listens to strangers there, and any PC on a network already answers address lookups (ARP, IPv6
+  neighbour discovery), without which it couldn't use the network at all.
 - **Approval remembered for a few minutes** (`auth_admin_keep`) only on privacy settings, updates,
   the boot menu theme, PC Cleaner's maintenance and app installs. Everything that changes who can get
   in (disk unlock, admin mode, security keys, USB, app approval, networks, the kill switch, drivers)
@@ -70,7 +71,47 @@ prompts and logs. Each finding below was fixed with a test that fails without th
 - No setuid or world-writable files in `system_files/`; generated config files are written to a
   temporary file and moved into place.
 
-## Not covered yet (rest of Phase 13)
+## Virtual PC drills (December 2026)
 
-- A network scan of a running PC (Public network: nothing reachable; Home: only the sharing turned on).
-- Lockout drills on real hardware: lost key, all keys lost, TPM change, bad update.
+`tools/vm-lab` (GitHub Actions: *VM lab*) installs a published image, with the branch's system files
+on top, on a virtual PC with UEFI, a TPM and an encrypted btrfs drive, then attacks or breaks it.
+
+**Network scan**, from a second machine on the same network: all 65,535 TCP ports over IPv4 and IPv6,
+the UDP ports of common and shared services, and pings. Programs answering on the shared ports run
+on the PC, so a hole in the firewall would show; a control run with the firewall opened on purpose
+proves the scan sees them.
+
+| Network | Reachable |
+|---|---|
+| Public (also after a restart, and with sharing left on) | nothing; no ping answers |
+| Home, nothing shared | nothing |
+| Home, LAN Share on | only UDP 47820, TCP 47821-47830 |
+| Home, phone link on too | also TCP and UDP 1714-1764 |
+
+**Lockouts:**
+
+| Drill | Way back |
+|---|---|
+| TPM replaced (new mainboard), with TPM or TPM + PIN | Recovery key, then Re-seal |
+| Secure Boot settings changed (BIOS update) | Recovery key, then Re-seal |
+| Main security key lost, Strong mode | Backup key |
+| All security keys lost, Strong mode | Another system + recovery key + `pcos-reset-admin` |
+| An update that can't start | Boot menu, second entry, then Roll back |
+
+**Found and fixed:**
+
+| Finding | Fix |
+|---|---|
+| Re-seal said "Done" but did nothing after a TPM replacement (systemd-cryptenroll skips the work when a seal with the same settings exists), so the drive kept asking for the recovery key | `pcos-disk-security` replaces the old seal once the password was accepted. Tests: `tests/test-disk-security.sh` |
+| The README steps for losing every key used a path that doesn't exist on a btrfs install and left Control Center showing Strong | `pcos-reset-admin`, new steps. Tests: `tests/test-reset-admin.sh` |
+| After a failed start the boot menu still showed for only 1 second | 10 seconds after a start that didn't finish. Tests: `tests/test-grub-theme.sh` |
+| A newly paired phone could control the mouse and keyboard and run commands | Both off until allowed for that phone |
+
+**Cost of the kernel hardening flags** (median of 3 starts each, virtual PC): 0-4% on starting programs,
+files and system calls, none on plain computing. Filling 1 GB of fresh memory takes about 55% longer,
+nearly all of it from `init_on_free`.
+
+## Not covered
+
+- Real hardware: Secure Boot on (the virtual PC runs with it off), real FIDO2 keys with a PIN (the lab
+  uses software U2F keys), the installer USB's own shell, battery life.

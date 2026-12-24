@@ -13,7 +13,7 @@ on:
         type: choice
         options: [rudramos, rudramos-nvidia, rudramos-nvidia-legacy]
   push:
-    branches: [phase13-lab]
+    branches: [phase13-lab, 'lab/**']
     paths: ['tools/vm-lab/**', '.github/workflows/vm-lab.yml', 'system_files/**']
 
 permissions:

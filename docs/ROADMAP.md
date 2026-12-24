@@ -309,10 +309,13 @@ Repo: `C:\Venky\work\pc_cleaner` (or `apps/pc-cleaner`)
 - [ ] Check dual boot on a real PC (Windows entry starts Windows; BitLocker behaviour; clock)
 - [ ] Full test pass on: Hyper-V VM, RTX 3060 PC, GTX 1050 Ti PC, dev PC (AMD 5500M; T2 caveats)
 - [x] Security review: polkit actions, privileged tools' input checks, root services, fan service API, USB descriptions, file permissions. 7 findings fixed with tests (1 high: user-controlled folders in fapolicyd rules; 2 medium: fake security keys, unbounded fan service input; 4 low); accepted risks written down: [SECURITY_REVIEW.md](SECURITY_REVIEW.md)
-- [ ] Network scan of a running PC (`nmap` on Public and Home networks)
-- [ ] Default GSConnect's "Control this PC" and "Run commands" off for newly paired phones (review recommendation)
-- [ ] Lockout drills: lose a key, all keys, TPM change, bad update → recovery works every time
-- [ ] Performance and battery check of the hardening flags
+- [x] Virtual PC lab (`tools/vm-lab`, workflow *VM lab*): real image, UEFI, TPM, encrypted drive, scan from a second machine, screenshots of boot menu, login and lock screens
+- [x] Network scan of a running PC (`nmap` on Public and Home networks): on the virtual PC, results in [SECURITY_REVIEW.md](SECURITY_REVIEW.md)
+- [x] GSConnect's "Control this PC" and "Run commands" off until allowed for that phone (`build_files/gsconnect.gschema.override`)
+- [x] Lockout drills on the virtual PC: lose a key, all keys, TPM change, Secure Boot change, bad update. Fixed: Re-seal after a TPM change, lost-keys steps, boot menu wait after a failed start
+- [ ] Same on real hardware with Secure Boot on and real FIDO2 keys, from the installer USB
+- [x] Performance check of the hardening flags (virtual PC)
+- [ ] Battery check of the hardening flags (needs a laptop)
 - [ ] Tag **v1.0**, publish ISOs + checksums + signature verification instructions
 
 ---

@@ -269,7 +269,7 @@ P
 systemd-run -q --unit=lab-listen python3 /run/listen.py; sleep 2; systemctl is-active lab-listen""")
 
     def reachable(label: str) -> dict[str, set[int]]:
-        got = {"tcp": set(), "udp": set()}
+        got = {"tcp": set(), "udp": set(), "answering": 0}
         for tgt, six in ((ip, ""), (ll, "-6 ")):
             if not tgt:
                 continue
@@ -283,8 +283,10 @@ systemd-run -q --unit=lab-listen python3 /run/listen.py; sleep 2; systemctl is-a
             # 546: IPv6 address replies (DHCPv6) must get in from the local link, so a neighbour's probe
             # gets "closed" there. Accepted risk (docs/SECURITY_REVIEW.md); "open" would not be.
             got["udp"] |= {p for p, s in u["udp"].items() if s == "open" or (s == "closed" and not (p == 546 and six))}
-            if any("filtered" not in d for d in t["default"].values()):
-                got["tcp"].add(0)  # nmap summed up answering ports
+            # Many "closed" ports are only counted by nmap, not listed: listed + counted must add up to
+            # exactly the ranges that are open on purpose (checked by the caller)
+            got["answering"] = max(got["answering"], len([s for s in t["tcp"].values() if s != "filtered"]) + sum(
+                int(d.split()[0]) for d in t["default"].values() if "filtered" not in d))
         return got
 
     # 1. The scan itself works: with the firewall opened on purpose, the listeners show up
@@ -294,14 +296,14 @@ systemd-run -q --unit=lab-listen python3 /run/listen.py; sleep 2; systemctl is-a
     vm.sh("pcos-network apply; firewall-cmd --get-active-zones")
     # 2. Public
     g = reachable("PUBLIC")
-    check(not g["tcp"] and not g["udp"], f"Public network: no TCP or UDP port answers (IPv4 and IPv6){'' if not (g['tcp'] or g['udp']) else ' ' + str(g)}")
+    check(not g["answering"] and not g["udp"], f"Public network: no TCP or UDP port answers (IPv4 and IPv6){'' if not (g['tcp'] or g['udp']) else ' ' + str(g)}")
     check(host(f"ping -c3 -W1 {ip}")[0] != 0, "Public network: no ping answer (IPv4)")
     if ll:
         check(host(f"ping -6 -c3 -W1 {ll}")[0] != 0, "Public network: no ping answer (IPv6)")
     # 3. Home, nothing shared
     vm.sh(f"pcos-network trust {uuid} home; pcos-network status")
     g = reachable("HOME, nothing shared")
-    check(not g["tcp"] and not g["udp"], f"Home network, nothing shared: nothing is reachable{'' if not (g['tcp'] or g['udp']) else ' ' + str(g)}")
+    check(not g["answering"] and not g["udp"], f"Home network, nothing shared: nothing is reachable{'' if not (g['tcp'] or g['udp']) else ' ' + str(g)}")
     # 4. Home, sharing turned on: exactly that and nothing else
     vm.sh("pcos-network share lan-share on; pcos-network status")
     g = reachable("HOME, LAN Share on")
@@ -309,19 +311,19 @@ systemd-run -q --unit=lab-listen python3 /run/listen.py; sleep 2; systemctl is-a
           f"Home network, LAN Share on: only LAN Share's ports answer {g}")
     vm.sh("pcos-network share phone on")
     g = reachable("HOME, LAN Share + phone on")
-    check(1716 in g["tcp"] and g["tcp"] <= set(range(1714, 1765)) | set(range(47821, 47831)),
+    check(1716 in g["tcp"] and g["tcp"] <= set(range(1714, 1765)) | set(range(47821, 47831)) and g["answering"] == 51 + 10,
           "Home network, phone link on too: only the phone link's and LAN Share's ports answer")
     # 5. Same sharing, network Public again
     vm.sh(f"pcos-network trust {uuid} public; pcos-network status")
     g = reachable("PUBLIC again, sharing still on")
-    check(not g["tcp"] and not g["udp"], "Back on a Public network with sharing still on: nothing answers")
+    check(not g["answering"] and not g["udp"], "Back on a Public network with sharing still on: nothing answers")
     # 6. After a restart
     vm.off()
     vm = VM()
     check(vm.up(150), "PC restarts")
     time.sleep(20)
     g = reachable("PUBLIC after restart")
-    check(not g["tcp"] and not g["udp"], "After a restart: nothing answers on the Public network")
+    check(not g["answering"] and not g["udp"], "After a restart: nothing answers on the Public network")
     vm.off()
 
 
@@ -476,7 +478,8 @@ def update() -> None:
     vm.sh("systemctl mask --now uupd.timer 2>&1; true")
     # The lab's own registry is allowed only here: a RudramOS PC takes nothing unsigned
     rc, out = vm.sh(f"printf '[[registry]]\\nlocation=\"{HOST_IP}:5000\"\\ninsecure=true\\n' >/etc/containers/registries.conf.d/99-lab.conf; "
-                  f"bootc switch --quiet {HOST_IP}:5000/broken:latest", 120)
+                  f"until curl -sf http://{HOST_IP}:5000/v2/ >/dev/null; do sleep 1; done; "
+                  f"bootc switch --quiet {HOST_IP}:5000/broken:latest 2>&1 | fold -w 200; exit ${{PIPESTATUS[0]}}", 120)
     check(rc != 0 and re.search("polic|signature|rejected", out), "An unsigned update from an unknown source is refused")
     vm.sh("""echo '{"default":[{"type":"insecureAcceptAnything"}]}' >/etc/containers/policy.json""")
     rc, _ = vm.sh(f"bootc switch --quiet {HOST_IP}:5000/broken:latest", 900)
@@ -492,7 +495,7 @@ def update() -> None:
 
     # Next start: the menu waits by itself, long enough to choose
     vm = VM()
-    for i in range(1, 8):
+    for i in range(1, 5):  # the menu shows after about 3 s and waits 10
         time.sleep(1.5)
         vm.shot(f"02-second-start-{i}")
     vm.key("down")

@@ -1,7 +1,9 @@
 # RudramOS kernel hardening (docs/DESIGN.md §4.6). Conservative set: chosen to not break
 # apps, games or drivers. Applied on install and on the next update after it's added.
 #   slab_nomerge              keep kernel object caches separate (heap exploit mitigation)
-#   init_on_alloc / init_on_free   zero memory on allocation and free (stops data leaks; ~1-3% cost)
+#   init_on_alloc / init_on_free   zero memory on allocation and free (stops data leaks). Measured on
+#                             a virtual PC, all flags together: 0-4% on programs, files and system
+#                             calls; +55% on filling 1 GB of fresh memory, nearly all from init_on_free
 #   page_alloc.shuffle        randomize page allocator free lists
 #   randomize_kstack_offset   randomize kernel stack offset per system call
 #   vsyscall=none             remove the legacy fixed-address vsyscall page
