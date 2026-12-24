@@ -469,18 +469,24 @@ def update() -> None:
       printf 'FROM localhost/rudramos-lab\\nRUN rm -f /usr/lib/systemd/systemd && ln -s /nowhere /usr/lib/systemd/systemd\\n' >{WORK}/Broken
       podman build -q -t {HOST_IP}:5000/broken:latest -f {WORK}/Broken {WORK}
       podman run -d --name reg --network=host docker.io/library/registry:2
-      sleep 3; podman push -q --tls-verify=false --compression-format gzip --compression-level 1 {HOST_IP}:5000/broken:latest""", 900)
+      sleep 3; podman push -q --tls-verify=false --compression-format gzip --compression-level 1 {HOST_IP}:5000/broken:latest
+      podman push -q --tls-verify=false {HOST_IP}:5000/broken:latest {HOST_IP}:5000/rudramos:latest""", 900)
     if not check(rc == 0, "Broken update ready"):
         log(out[-3000:])
         return
     vm = VM()
     check(vm.up(150), "PC starts")
     vm.sh("systemctl mask --now uupd.timer 2>&1; true")
-    # The lab's own registry is allowed only here: a RudramOS PC takes nothing unsigned
-    rc, out = vm.sh(f"printf '[[registry]]\\nlocation=\"{HOST_IP}:5000\"\\ninsecure=true\\n' >/etc/containers/registries.conf.d/99-lab.conf; "
-                  f"until curl -sf http://{HOST_IP}:5000/v2/ >/dev/null; do sleep 1; done; "
-                  f"bootc switch --quiet {HOST_IP}:5000/broken:latest 2>&1 | fold -w 200; exit ${{PIPESTATUS[0]}}", 120)
-    check(rc != 0 and re.search("polic|signature|rejected", out), "An unsigned update from an unknown source is refused")
+    # A server that pretends to be ghcr.io and offers an unsigned image under RudramOS's own name
+    real = "ghcr.io/venkateshguggilla/rudramos"
+    vm.sh(f"printf '[[registry]]\\nprefix=\"ghcr.io/venkateshguggilla\"\\nlocation=\"{HOST_IP}:5000\"\\ninsecure=true\\n"
+          f"[[registry]]\\nlocation=\"{HOST_IP}:5000\"\\ninsecure=true\\n' >/etc/containers/registries.conf.d/99-lab.conf; "
+          f"until curl -sf http://{HOST_IP}:5000/v2/ >/dev/null; do sleep 1; done; skopeo inspect --raw docker://{real}:latest | head -c 200")
+    for how, opts in (("as the installer and driver switch do it", "--enforce-container-sigpolicy "), ("without asking for the check", "")):
+        rc, out = vm.sh(f"bootc switch --quiet {opts}{real}:latest 2>&1 | fold -w 200; exit ${{PIPESTATUS[0]}}", 120)
+        check(rc != 0 and re.search("signature", out, re.I) and not deployment(vm)["staged"],
+              f"An unsigned image posing as RudramOS is refused ({how})")
+    # From here on the lab's registry may send anything, to get a broken update onto the PC
     vm.sh("""echo '{"default":[{"type":"insecureAcceptAnything"}]}' >/etc/containers/policy.json""")
     rc, _ = vm.sh(f"bootc switch --quiet {HOST_IP}:5000/broken:latest", 900)
     check(rc == 0, "Broken update installed")

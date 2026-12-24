@@ -45,6 +45,10 @@ prompts and logs. Each finding below was fixed with a test that fails without th
 - **Fan control needs no password for the logged-in user** (`allow_active=yes`): changing a fan's
   speed can't overheat the PC because the critical-temperature override always runs every fan at full
   speed, and lowering a safety limit needs an admin.
+- **An administrator can install an unsigned system image from another source.** Images under
+  RudramOS's own names must carry the RudramOS signature (`policy.json`), so a tampered or faked update
+  is refused; the *VM lab* checks this. Other registries are accepted, as in Bluefin, because the same
+  rules file serves podman and Distrobox. It takes an admin typing a `bootc switch` command.
 - **A neighbour on the same network can tell that a PC is there.** IPv6 address replies (DHCPv6, UDP
   546) must get in from the local link, so a probe of that one port gets "closed" back. Nothing
   listens to strangers there, and any PC on a network already answers address lookups (ARP, IPv6
