@@ -1,0 +1,120 @@
+/* RudramOS Trishul: ember #ff3b30 on near-black #0d0a0b. Everything is under .rudramos-trishul,
+   which extension.js sets while the look is on. GNOME's CSS has no clip-path, so the cut corners
+   are 9-slice images (island.svg, menu.svg). */
+
+.rudramos-trishul {
+    font-family: "Rajdhani", "Adwaita Sans", sans-serif;
+    font-weight: 600;
+}
+
+/* ---- Top bar: three islands ---- */
+.rudramos-trishul #panel {
+    background-color: transparent;
+    box-shadow: none;
+    height: 50px;
+    font-size: 12.5pt;
+    font-weight: 600;
+}
+.rudramos-trishul #panel #panelLeft,
+.rudramos-trishul #panel #panelCenter,
+.rudramos-trishul #panel #panelRight {
+    border-image: url("island.svg") 16 16 16 16;
+    margin: 8px 0 2px 0;
+    padding: 0 16px;
+}
+.rudramos-trishul #panel #panelLeft { margin-left: 10px; }
+.rudramos-trishul #panel #panelRight { margin-right: 10px; }
+.rudramos-trishul #panel #panelCenter { padding: 0 34px; font-size: 14pt; }
+.rudramos-trishul #panel .panel-button {
+    color: #ece5e0;
+    font-weight: 600;
+    border-radius: 0;
+    border: 0;
+    -natural-hpadding: 9px;
+    -minimum-hpadding: 5px;
+}
+.rudramos-trishul #panel .panel-button.clock-display .clock {
+    border-radius: 0;
+    border: 0;
+}
+.rudramos-trishul #panel .panel-button:hover,
+.rudramos-trishul #panel .panel-button:focus { color: #ff5a4f; box-shadow: none; background-color: transparent; }
+.rudramos-trishul #panel .panel-button:active,
+.rudramos-trishul #panel .panel-button:checked {
+    color: #ffffff;
+    background-color: transparent;
+    box-shadow: inset 0 -2px 0 0 #ff3b30;
+}
+.rudramos-trishul #panel .panel-button.clock-display:hover .clock,
+.rudramos-trishul #panel .panel-button.clock-display:active .clock,
+.rudramos-trishul #panel .panel-button.clock-display:checked .clock { background-color: transparent; box-shadow: none; }
+
+/* ---- Dock ---- */
+.rudramos-trishul #dashtodockContainer.left #dash .dash-background,
+.rudramos-trishul #dashtodockContainer.right #dash .dash-background {
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+    border-image: url("island.svg") 16 16 16 16;
+}
+.rudramos-trishul #dashtodockContainer .dash-item-container .app-well-app .overview-icon,
+.rudramos-trishul #dashtodockContainer .dash-item-container .show-apps .overview-icon { border-radius: 0; }
+.rudramos-trishul #dashtodockContainer .app-grid-running-dot { background-color: #ff3b30; border-radius: 0; }
+
+/* ---- Menus, notifications, dialogs ---- */
+.rudramos-trishul .popup-menu-content,
+.rudramos-trishul .candidate-popup-content,
+.rudramos-trishul .notification-banner,
+.rudramos-trishul .modal-dialog,
+.rudramos-trishul .osd-window,
+.rudramos-trishul .switcher-list,
+.rudramos-trishul .rudramos-dock-search-results {
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    border-image: url("menu.svg") 16 16 16 16;
+    color: #ece5e0;
+}
+.rudramos-trishul .popup-menu-item,
+.rudramos-trishul .popup-sub-menu,
+.rudramos-trishul .button,
+.rudramos-trishul .modal-dialog-button,
+.rudramos-trishul .quick-toggle,
+.rudramos-trishul .quick-toggle-has-menu,
+.rudramos-trishul .quick-toggle-has-menu .quick-toggle,
+.rudramos-trishul .quick-toggle-has-menu .quick-toggle-menu-button,
+.rudramos-trishul .quick-toggle-menu,
+.rudramos-trishul .message,
+.rudramos-trishul .events-button,
+.rudramos-trishul .world-clocks-button,
+.rudramos-trishul .weather-button,
+.rudramos-trishul .calendar .calendar-day-base,
+.rudramos-trishul .calendar .calendar-month-header .pager-button,
+.rudramos-trishul .datemenu-today-button,
+.rudramos-trishul StEntry,
+.rudramos-trishul .dash-label,
+.rudramos-trishul .rudramos-dock-search,
+.rudramos-trishul .rudramos-dock-search-result { border-radius: 2px; }
+.rudramos-trishul .quick-toggle:checked,
+.rudramos-trishul .quick-toggle-has-menu .quick-toggle:checked,
+.rudramos-trishul .quick-toggle-has-menu .quick-toggle-menu-button:checked { background-color: #c42a22; color: #ffffff; }
+.rudramos-trishul .dash-label { background-color: #120c0d; color: #ece5e0; border: 1px solid #8e2320; }
+
+/* The app search box, in the left island (rudramos-dock-search) */
+.rudramos-trishul #panel .rudramos-dock-search {
+    background-color: rgba(255, 90, 79, 0.10);
+    color: #ece5e0;
+    border: 0;
+    margin: 6px 6px;
+    font-size: 11.5pt;
+}
+
+/* ---- Overview ---- */
+.rudramos-trishul .workspace-background { border-radius: 0; box-shadow: 0 0 0 2px #8e2320; }
+.rudramos-trishul .workspace-thumbnail { border-radius: 0; }
+.rudramos-trishul .search-section-content { border-radius: 2px; }
+.rudramos-trishul .app-folder-dialog { border-radius: 2px; }
+
+/* ---- Active window ---- */
+.rudramos-trishul-focus { border: 2px solid #ff3b30; background-color: transparent; }

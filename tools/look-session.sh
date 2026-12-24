@@ -18,8 +18,37 @@ for _ in $(seq 60); do
     sleep 1
 done
 export WAYLAND_DISPLAY=wayland-0
-evaljs 'Main.overview.hide()'
-shot desktop 3
+evaljs 'Main.overview.hide()' >/dev/null
+evaljs 'JSON.stringify(Main.extensionManager.getUuids().map(u => {const e = Main.extensionManager.lookup(u); return [u, e.state, e.error ?? ""]}).filter(e => e[0].includes("rudramos") || e[2]))'
+evaljs 'JSON.stringify([Main.layoutManager.uiGroup.get_children().map(a => a.name), Main.panel._leftBox.width, Main.panel._centerBox.width, Main.panel.height])'
+mkdir -p ~/Documents ~/Downloads ~/Music ~/Pictures ~/Videos ~/Projects
+shot desktop 2
+
+nautilus ~ >/dev/null 2>&1 &
+/usr/bin/pcos-control --page network >/dev/null 2>&1 &
+sleep 7
+evaljs 'const w = global.get_window_actors().map(a => a.meta_window); w.forEach((m, i) => m.move_resize_frame(true, 110 + i * 745, 440, 730, 440)); w.map(m => m.title + " " + m.wm_class).join("; ")'
+shot windows 2
+evaljs 'Main.panel.statusArea.quickSettings.menu.open()' >/dev/null
+shot quick-settings 1
+evaljs 'Main.panel.statusArea.quickSettings.menu.close(); Main.panel.statusArea.dateMenu.menu.open()' >/dev/null
+shot calendar 1
+evaljs 'Main.panel.statusArea.dateMenu.menu.close(); const e = Main.panel._leftBox.get_children().find(c => c.has_style_class_name?.("rudramos-dock-search")); if (e) {e.grab_key_focus(); e.text = "s";} !!e'
+shot search 1
+evaljs 'global.stage.set_key_focus(null); Main.overview.show()' >/dev/null
+shot overview 2
+evaljs 'Main.overview.showApps()' >/dev/null
+shot apps 2
+evaljs 'Main.overview.hide()' >/dev/null
+
+echo "=== pcos-look"
+pcos-look status; pcos-look classic; echo "exit $?"; pcos-look status
+shot classic 3
+pcos-look trishul; echo "exit $?"; pcos-look status
+shot trishul-again 3
+gsettings set org.gnome.desktop.interface color-scheme prefer-light
+shot light 2
 kill "${SHELL_PID}"
 wait "${SHELL_PID}" 2>/dev/null
-echo "=== shell log"; tail -60 "${OUT}/shell.log"
+echo "=== shell log"; grep -iE "rudramos|css|JS ERROR|theme|critical" "${OUT}/shell.log" | sort | uniq -c | cut -c1-300 | head -40
+echo "..."; tail -15 "${OUT}/shell.log"

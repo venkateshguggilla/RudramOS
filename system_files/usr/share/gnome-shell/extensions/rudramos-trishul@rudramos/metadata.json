@@ -1,0 +1,9 @@
+{
+  "uuid": "rudramos-trishul@rudramos",
+  "name": "RudramOS Trishul",
+  "description": "The Trishul look: the top bar as three islands, cut corners, and an ember edge on the active window. Switch looks in Control Center, Appearance.",
+  "shell-version": ["48", "49", "50"],
+  "session-modes": ["user", "unlock-dialog", "gdm"],
+  "settings-schema": "org.gnome.shell.extensions.rudramos-trishul",
+  "url": "https://github.com/venkateshguggilla/RudramOS"
+}

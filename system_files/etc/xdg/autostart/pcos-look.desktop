@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=RudramOS look for app windows
+Comment=Keeps the app window style in step with the look chosen in Control Center
+Exec=/usr/bin/pcos-look login
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

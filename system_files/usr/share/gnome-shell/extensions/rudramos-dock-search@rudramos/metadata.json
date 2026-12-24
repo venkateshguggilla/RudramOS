@@ -1,7 +1,7 @@
 {
   "uuid": "rudramos-dock-search@rudramos",
   "name": "RudramOS dock search",
-  "description": "A search box at the left end of the dock: type to list matching apps, then click one or press Enter to open it.",
+  "description": "A search box at the left end of the dock, or in the top bar when the dock is at the side: type to list matching apps, then click one or press Enter to open it.",
   "shell-version": ["48", "49", "50"],
   "url": "https://github.com/venkateshguggilla/RudramOS"
 }

@@ -27,7 +27,9 @@ for d in /usr/share/gnome-shell/extensions/rudramos-*/schemas; do [[ -d "${d}" ]
 fc-cache -f
 dconf update
 
-useradd -m demo 2>/dev/null
+chmod 1777 /tmp
+mkdir -p /var/home
+useradd -m demo
 export XDG_RUNTIME_DIR=/run/user/$(id -u demo)
 mkdir -p "${XDG_RUNTIME_DIR}" /run/dbus
 chown demo: "${XDG_RUNTIME_DIR}" "${OUT}"

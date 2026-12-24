@@ -1,4 +1,6 @@
-# RudramOS look: the trishul wallpaper (also on the lock screen), red accent, dark style.
+# RudramOS look: the trishul wallpaper (also on the lock screen), red accent, dark style, and the
+# Trishul look (islands, side dock, icons, font). pcos-look holds the same Trishul values and the
+# Classic ones people can switch to: change both together (tests/test_look.py compares them).
 # Defaults only: every user can change them in Settings. Named zz9 so it is read after the base
 # image's own defaults and wins over them.
 [org/gnome/desktop/background]
@@ -18,19 +20,37 @@ secondary-color='#000000'
 [org/gnome/desktop/interface]
 accent-color='red'
 color-scheme='prefer-dark'
+icon-theme='RudramOS'
+font-name='Rajdhani Semi-Bold 13'
+
+[org/gnome/shell/extensions/rudramos-trishul]
+active=true
+
+# Blur draws its own strip behind the bar and dock, which would show between the islands
+[org/gnome/shell/extensions/blur-my-shell/panel]
+blur=false
+
+[org/gnome/shell/extensions/blur-my-shell/dash-to-dock]
+blur=false
 
 # Top-bar menu button (Logo Menu extension, if enabled): the trishul
 [org/gnome/shell/extensions/Logo-menu]
 use-custom-icon=true
 custom-icon-path='/usr/share/pixmaps/rudramos-logo-white.svg'
 
-# Dock (Dash to Dock): always visible and slim, about the top bar's height (Bluefin's
-# dock-fixed in its gschema override doesn't reach the extension's own schema). Apps button at
-# the left end, next to the app search box (rudramos-dock-search extension).
+# Dock (Dash to Dock): always visible, down the left side (Bluefin's dock-fixed in its gschema
+# override doesn't reach the extension's own schema). Its background comes from the Trishul
+# extension, so Dash to Dock's own is fully transparent. The app search box is in the top bar
+# (rudramos-dock-search extension).
 [org/gnome/shell/extensions/dash-to-dock]
 dock-fixed=true
 autohide=false
 intellihide=false
-dash-max-icon-size=20
+dock-position='LEFT'
+extend-height=true
+dash-max-icon-size=36
 custom-theme-shrink=true
 show-apps-at-top=true
+transparency-mode='FIXED'
+background-opacity=0.0
+running-indicator-style='DASHES'

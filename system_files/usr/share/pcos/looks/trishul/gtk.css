@@ -1,0 +1,37 @@
+/* RudramOS look: trishul. Written by pcos-look; to use your own, replace this whole file. */
+/* App windows (GTK 4 / libadwaita): square corners, ember accent, near-black in dark style. */
+:root {
+  --window-radius: 0px;
+  --accent-bg-color: #d02a22;
+  --accent-fg-color: #ffffff;
+}
+window.csd, dialog.csd, popover > contents, .toast { border-radius: 0; }
+button:not(.circular), entry, .card, .boxed-list, .boxed-list-separate > row, .navigation-sidebar > row,
+menuitem, modelbutton, .linked > button { border-radius: 2px; }
+.boxed-list > row:first-child { border-top-left-radius: 2px; border-top-right-radius: 2px; }
+.boxed-list > row:last-child { border-bottom-left-radius: 2px; border-bottom-right-radius: 2px; }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent-color: #ff6a5e;
+    --window-bg-color: #120c0d;
+    --window-fg-color: #f1ebe6;
+    --view-bg-color: #0d0a0b;
+    --view-fg-color: #f1ebe6;
+    --headerbar-bg-color: #171011;
+    --headerbar-fg-color: #f1ebe6;
+    --sidebar-bg-color: #171011;
+    --secondary-sidebar-bg-color: #140e0f;
+    --card-bg-color: rgb(255 150 140 / 7%);
+    --dialog-bg-color: #1a1213;
+    --popover-bg-color: #1c1314;
+  }
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --accent-color: #b3211a;
+    --window-bg-color: #f4efeb;
+    --view-bg-color: #fbf8f6;
+    --headerbar-bg-color: #ebe3de;
+    --sidebar-bg-color: #ebe3de;
+  }
+}

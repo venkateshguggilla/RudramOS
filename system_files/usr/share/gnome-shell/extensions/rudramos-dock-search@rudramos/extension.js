@@ -1,6 +1,7 @@
-// RudramOS: a search box at the left end of the dock (Dash to Dock, horizontal only). Typing lists
-// the matching apps above it; click one, or pick it with Up/Down and Enter, to open it. Escape,
-// clicking outside or switching to a window closes the list. Every dock (one per monitor) gets
+// RudramOS: a box to search apps. With a horizontal dock (Dash to Dock) it sits at the dock's left
+// end; with a dock at the side, which is too narrow for it, at the left of the top bar. Typing lists
+// the matching apps; click one, or pick it with Up/Down and Enter, to open it. Escape, clicking
+// outside or switching to a window closes the list. Every horizontal dock (one per monitor) gets
 // its own box, also when Dash to Dock rebuilds its docks after a settings change. If Dash to Dock
 // is off or its layout changes, there is simply no box and the dock works as usual.
 import Clutter from 'gi://Clutter';
@@ -34,7 +35,8 @@ export function searchApps(query) {
 }
 
 class DockSearch {
-    constructor(dash) {
+    // `first`: keep the box at the start of `container` (the dock); otherwise it goes at the end
+    constructor(container, first) {
         this._rows = [];
         this._selected = -1;
 
@@ -68,12 +70,15 @@ class DockSearch {
         }, this);
 
         // Keep the box first: Dash to Dock moves its apps button to the front when settings change
-        const container = dash._dashContainer;
-        container.insert_child_at_index(this.entry, 0);
-        container.connectObject('notify::first-child', () => {
-            if (container.first_child !== this.entry)
-                container.set_child_below_sibling(this.entry, null);
-        }, this);
+        if (first) {
+            container.insert_child_at_index(this.entry, 0);
+            container.connectObject('notify::first-child', () => {
+                if (container.first_child !== this.entry)
+                    container.set_child_below_sibling(this.entry, null);
+            }, this);
+        } else {
+            container.add_child(this.entry);
+        }
         // The dock destroys the box along with itself
         this.entry.connect('destroy', () => {
             this.entry = null;
@@ -188,7 +193,8 @@ class DockSearch {
 
 export default class DockSearchExtension extends Extension {
     enable() {
-        this._searches = new Map();
+        this._docks = new Map(); // dock -> its search box, or null for a dock at the side
+        this._panelSearch = null;
         Main.layoutManager.uiGroup.connectObject('child-added', (_group, actor) => this._addTo(actor), this);
         for (const actor of Main.layoutManager.uiGroup.get_children())
             this._addTo(actor);
@@ -196,19 +202,35 @@ export default class DockSearchExtension extends Extension {
 
     disable() {
         Main.layoutManager.uiGroup.disconnectObject(this);
-        for (const [dock, search] of this._searches) {
+        for (const [dock, search] of this._docks) {
             dock.disconnectObject(this);
-            search.destroy();
+            search?.destroy();
         }
-        this._searches = null;
+        this._docks = null;
+        this._syncPanel();
     }
 
     // Dash to Dock adds each dock to the UI group, and again when it is rebuilt or (un)fixed
     _addTo(dock) {
         const dash = dock.name === DOCK_NAME ? dock.dash : null;
-        if (!dash?._isHorizontal || !dash._dashContainer || this._searches.has(dock))
+        if (!dash?._dashContainer || this._docks.has(dock))
             return;
-        this._searches.set(dock, new DockSearch(dash));
-        dock.connectObject('destroy', () => this._searches?.delete(dock), this);
+        this._docks.set(dock, dash._isHorizontal ? new DockSearch(dash._dashContainer, true) : null);
+        dock.connectObject('destroy', () => {
+            this._docks?.delete(dock);
+            this._syncPanel();
+        }, this);
+        this._syncPanel();
+    }
+
+    // The top bar has the box only while every dock is at the side
+    _syncPanel() {
+        const wanted = !!this._docks?.size && [...this._docks.values()].every(search => !search);
+        if (wanted && !this._panelSearch) {
+            this._panelSearch = new DockSearch(Main.panel._leftBox, false);
+        } else if (!wanted && this._panelSearch) {
+            this._panelSearch.destroy();
+            this._panelSearch = null;
+        }
     }
 }
