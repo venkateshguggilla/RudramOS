@@ -26,7 +26,7 @@ jobs:
   lab:
     name: ${{ matrix.drill }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -47,8 +47,10 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -yq --no-install-recommends qemu-system-x86 ovmf swtpm swtpm-tools nmap dnsmasq-base \
-            btrfs-progs cryptsetup-bin python3-virt-firmware python3-cryptography podman >/dev/null
-          ls -l /dev/kvm; df -h / /mnt | cat
+            btrfs-progs cryptsetup-bin dosfstools python3-virt-firmware python3-cryptography podman >/dev/null
+          # Ubuntu's AppArmor profile lets swtpm use only libvirt's folders
+          sudo apparmor_parser -R /etc/apparmor.d/usr.bin.swtpm
+          sudo python3 -u tools/vm-lab/lab.py selftest /var/lab "${PWD}/out"
 
       - name: Install RudramOS on the virtual PC
         env:
@@ -56,6 +58,7 @@ jobs:
         run: sudo bash tools/vm-lab/setup.sh "${IMAGE,,}" /var/lab ${{ matrix.encrypt }}
 
       - name: Run the drill
+        timeout-minutes: 25
         run: sudo python3 -u tools/vm-lab/lab.py ${{ matrix.drill }} /var/lab "${PWD}/out"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

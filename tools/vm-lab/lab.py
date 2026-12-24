@@ -2,7 +2,7 @@
 """RudramOS virtual PC lab: boots an installed image in QEMU and scans it, or breaks it on purpose
 and checks the documented way back. Run by .github/workflows/vm-lab.yml, as root.
 
-Usage: lab.py scan|tpm|admin|update|login|perf WORK_DIR OUT_DIR
+Usage: lab.py selftest|scan|tpm|admin|update|login|perf WORK_DIR OUT_DIR
 """
 from __future__ import annotations
 
@@ -59,7 +59,10 @@ class VM:
         sock = lambda n: os.path.join(self.dir, n)  # noqa: E731
         self.swtpm = subprocess.Popen(["swtpm", "socket", "--tpm2", "--tpmstate", f"dir={tpm_dir}",
                                        "--ctrl", f"type=unixio,path={sock('tpm')}", "--flags", "startup-clear"])
+        end = time.time() + 15
         while not os.path.exists(sock("tpm")):
+            if self.swtpm.poll() is not None or time.time() > end:
+                raise RuntimeError("the emulated TPM did not start")
             time.sleep(0.1)
         self.qemu = subprocess.Popen([
             "qemu-system-x86_64", "-machine", "q35,accel=kvm,smm=off", "-cpu", "host", "-smp", "4", "-m", "7168",
@@ -76,7 +79,7 @@ class VM:
             "-serial", f"file:{OUT}/serial-{VM.n}.log",
             "-qmp", f"unix:{sock('qmp')},server=on,wait=off"])
         while not (os.path.exists(sock("agent")) and os.path.exists(sock("qmp"))):
-            if self.qemu.poll() is not None:
+            if self.qemu.poll() is not None or time.time() > end + 15:
                 raise RuntimeError("QEMU did not start")
             time.sleep(0.1)
         self.q = socket.socket(socket.AF_UNIX)
@@ -206,6 +209,17 @@ def add_user(vm: VM) -> None:
     vm.sh(f"useradd -m -G wheel {USER}; echo '{USER}:{PASSWORD}' | chpasswd; "
           f"install -d -o {USER} -g {USER} /var/home/{USER}/.config; "
           f"touch /var/home/{USER}/.config/gnome-initial-setup-done; chown -R {USER}: /var/home/{USER}/.config; id {USER}")
+
+
+def selftest() -> None:
+    """The emulated PC powers on at all (with an empty drive), before the long installation."""
+    host(f"mkdir -p {WORK}; truncate -s 1M {WORK}/disk.raw")
+    vm = VM()
+    time.sleep(6)
+    vm.shot("00-selftest")
+    check(vm.qemu.poll() is None, "virtual PC powers on")
+    vm.kill()
+    host(f"rm -rf {WORK}/disk.raw {WORK}/tpm {WORK}/vars.fd {WORK}/run1")
 
 
 # ---------------------------------------------------------------- scan
@@ -371,19 +385,55 @@ def sudo_works(vm: VM) -> bool:
 
 
 def admin() -> None:
-    log("security key emulation in this QEMU: " + (host("qemu-system-x86_64 -device help | grep -iE 'u2f|canokey|fido'")[1].strip() or "none"))
     vm = VM()
     check(vm.unlock(PASSPHRASE, "01-start"), "PC starts")
     add_user(vm)
     out = vm.sh("pcos-disk-security recovery-key --secrets-stdin --yes", 90, f"PASSWORD={PASSPHRASE}\n", quiet=True)[1]
     recovery = re.search(r"\b(?:[a-z]{8}-){7}[a-z]{8}\b", out).group(0)
     check(sudo_works(vm), "Standard mode: the password is enough")
-    rc, _ = vm.sh(f"SUDO_USER={USER} pcos-admin-mode strong", 40, PASSWORD + "\n")
+    as_admin = f"SUDO_USER={USER} pcos-admin-mode"
+    rc, _ = vm.sh(f"{as_admin} strong", 40, PASSWORD + "\n")
     check(rc != 0, "Strong mode refuses to turn on without a registered key")
-    # Strong mode with a registered key that no longer exists, as the tool leaves it
-    vm.sh(f"echo '{USER}:bG9zdGtleQ==,bG9zdGtleQ==,es256,+presence' >/etc/u2f_mappings; "
-          "install -m 0644 /usr/share/pcos/pam/pcos-admin.strong /etc/pam.d/pcos-admin; mkdir -p /etc/pcos; echo strong >/etc/pcos/admin-mode; "
-          "pcos-admin-mode status")
+
+    # Two software security keys: "main" and "backup"
+    vm.sh("modprobe uhid; cat >/run/softkey.py", stdin=open(os.path.join(HERE, "softkey.py")).read(), quiet=True)
+
+    def plug(name: str | None) -> None:
+        vm.sh("systemctl stop lab-key 2>/dev/null; sleep 1; " + (
+            f"systemd-run -q --collect --unit=lab-key python3 /run/softkey.py /run/lab-{name}; sleep 3; "
+            "fido2-token -L || journalctl -u lab-key -o cat | tail -5" if name else "true"))
+
+    for name in ("main", "backup"):
+        plug(name)
+        rc, _ = vm.sh(f"{as_admin} add-key", 40)
+        check(rc == 0, f"Register the {name} key")
+    rc, _ = vm.sh(f"{as_admin} strong", 40, PASSWORD + "\n")
+    check(rc == 0, "Strong mode turns on with the password and a key")
+    check(sudo_works(vm), "Strong mode: password + backup key works")
+    plug("main")
+    check(sudo_works(vm), "Strong mode: password + main key works")
+    plug(None)
+    check(not sudo_works(vm), "Strong mode: the password without a key is refused")
+
+    # Main key lost: use the backup key to replace it
+    plug("backup")
+    check(sudo_works(vm), "Main key lost: the backup key still works")
+    sudo = f"runuser -u {USER} -- sudo -k -S -p ''"
+    rc, _ = vm.sh(f"{sudo} pcos-admin-mode remove-keys", 40, PASSWORD + "\n")
+    check(rc != 0, "Removing every key while in Strong mode is refused")
+    rc, _ = vm.sh(f"{sudo} pcos-admin-mode standard", 40, PASSWORD + "\n")
+    check(rc == 0, "Main key lost: back to Standard with the backup key")
+    rc, _ = vm.sh(f"{sudo} pcos-admin-mode remove-keys", 40, PASSWORD + "\n")
+    check(rc == 0, "The lost key is removed")
+    for name in ("backup", "new"):
+        plug(name)
+        vm.sh(f"{as_admin} add-key", 40)
+    rc, _ = vm.sh(f"{as_admin} strong", 40, PASSWORD + "\n")
+    check(rc == 0 and sudo_works(vm), "Strong mode on again with the backup key and a new key")
+    plug("main")
+    check(not sudo_works(vm), "The lost key no longer works for anything")
+    plug(None)
+    vm.sh("pcos-admin-mode status")
     check(not sudo_works(vm), "Strong mode, all keys lost: the password alone doesn't work")
     vm.off()
 
@@ -592,7 +642,7 @@ if __name__ == "__main__":
     network_up()
     name = sys.argv[1]
     try:
-        {"scan": scan, "tpm": tpm, "admin": admin, "update": update, "login": login, "perf": perf}[name]()
+        {"selftest": selftest, "scan": scan, "tpm": tpm, "admin": admin, "update": update, "login": login, "perf": perf}[name]()
     except Exception as e:  # noqa: BLE001  report what was found so far
         import traceback
         traceback.print_exc()
