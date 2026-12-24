@@ -2,6 +2,10 @@
 # The user-session half of look-demo.sh: starts the shell, opens apps, takes the screenshots.
 set -uo pipefail
 cd ~
+gsettings set org.gnome.shell welcome-dialog-last-shown-version 999
+pcos-look login
+head -c 60 ~/.config/gtk-4.0/gtk.css; echo
+for k in $(python3 -c "import runpy; print(*runpy.run_path('/usr/bin/pcos-look')['LOOKS']['trishul'])"); do echo "${k##*/} = $(dconf read "$k")"; done
 gnome-shell --headless --unsafe-mode --virtual-monitor 1600x900 >"${OUT}/shell.log" 2>&1 &
 SHELL_PID=$!
 
@@ -18,7 +22,7 @@ for _ in $(seq 60); do
     sleep 1
 done
 export WAYLAND_DISPLAY=wayland-0
-evaljs 'Main.overview.hide()' >/dev/null
+evaljs 'Main.overview.hide(); Main.messageTray.bannerBlocked = true' >/dev/null
 evaljs 'JSON.stringify(Main.extensionManager.getUuids().map(u => {const e = Main.extensionManager.lookup(u); return [u, e.state, e.error ?? ""]}).filter(e => e[0].includes("rudramos") || e[2]))'
 evaljs 'JSON.stringify([Main.layoutManager.uiGroup.get_children().map(a => a.name), Main.panel._leftBox.width, Main.panel._centerBox.width, Main.panel.height])'
 mkdir -p ~/Documents ~/Downloads ~/Music ~/Pictures ~/Videos ~/Projects

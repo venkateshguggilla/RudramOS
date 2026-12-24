@@ -25,6 +25,9 @@ cp -a /src/system_files/. /
 chmod 0755 /usr/bin/pcos-* /usr/libexec/pcos/* 2>/dev/null
 for d in /usr/share/gnome-shell/extensions/rudramos-*/schemas; do [[ -d "${d}" ]] && glib-compile-schemas --strict "${d}"; done
 fc-cache -f
+# As build.sh does
+python3 /src/build_files/gnome-list-add.py /etc/dconf/db/distro.d/zz8-rudramos-extensions enabled-extensions \
+    gsconnect@andyholmes.github.io rudramos-dock-search@rudramos rudramos-trishul@rudramos >/dev/null
 dconf update
 
 chmod 1777 /tmp
@@ -36,4 +39,5 @@ chown demo: "${XDG_RUNTIME_DIR}" "${OUT}"
 chmod 0700 "${XDG_RUNTIME_DIR}"
 pgrep -x dbus-broker-lau >/dev/null || dbus-daemon --system --fork 2>/dev/null || true
 runuser -u demo -- env HOME=/home/demo XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR}" OUT="${OUT}" XDG_SESSION_TYPE=wayland \
-    XDG_CURRENT_DESKTOP=GNOME LIBGL_ALWAYS_SOFTWARE=1 dbus-run-session -- bash /src/tools/look-session.sh
+    XDG_CURRENT_DESKTOP=GNOME LIBGL_ALWAYS_SOFTWARE=1 TZ=Asia/Kolkata dbus-run-session -- bash /src/tools/look-session.sh 2>&1 |
+    grep -vE "^dbus-daemon|^$|WARNING|CRITICAL|\*\* Message|goa-daemon|Gdk-Message|SpiRegistry"
