@@ -39,5 +39,6 @@ chown demo: "${XDG_RUNTIME_DIR}" "${OUT}"
 chmod 0700 "${XDG_RUNTIME_DIR}"
 pgrep -x dbus-broker-lau >/dev/null || dbus-daemon --system --fork 2>/dev/null || true
 runuser -u demo -- env HOME=/home/demo XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR}" OUT="${OUT}" XDG_SESSION_TYPE=wayland \
-    XDG_CURRENT_DESKTOP=GNOME LIBGL_ALWAYS_SOFTWARE=1 TZ=Asia/Kolkata dbus-run-session -- bash /src/tools/look-session.sh 2>&1 |
-    grep -vE "^dbus-daemon|^$|WARNING|CRITICAL|\*\* Message|goa-daemon|Gdk-Message|SpiRegistry"
+    XDG_CURRENT_DESKTOP=GNOME LIBGL_ALWAYS_SOFTWARE=1 TZ=Asia/Kolkata dbus-run-session -- bash /src/tools/look-session.sh >/tmp/session.log 2>&1
+grep -vE "^dbus-daemon|^$|WARNING|CRITICAL|\*\* Message|goa-daemon|Gdk-Message|SpiRegistry" /tmp/session.log
+exit 0
