@@ -56,10 +56,18 @@ def current(run) -> dict[str, str]:
     return {key: run(["dconf", "read", key]).strip() for key in LOOKS["trishul"]}
 
 
+def same(a: str, b: str) -> bool:
+    """Equal settings: dconf prints 0.8 as 0.80000000000000004, so numbers compare as numbers."""
+    try:
+        return float(a) == float(b)
+    except ValueError:
+        return a == b
+
+
 def status(run) -> str:
     now = current(run)
     for name, values in LOOKS.items():
-        if now == values:
+        if all(same(now[key], value) for key, value in values.items()):
             return name
     return "custom"
 
@@ -67,7 +75,7 @@ def status(run) -> str:
 def switch(name: str, run) -> None:
     now = current(run)
     for key, value in LOOKS[name].items():
-        if now[key] not in (LOOKS["trishul"][key], LOOKS["classic"][key], ""):
+        if now[key] and not any(same(now[key], values[key]) for values in LOOKS.values()):
             continue  # the user's own choice
         if name == "trishul":
             run(["dconf", "reset", key])

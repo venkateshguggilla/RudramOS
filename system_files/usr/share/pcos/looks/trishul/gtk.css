@@ -19,8 +19,11 @@ menuitem, modelbutton, .linked > button { border-radius: 2px; }
     --view-fg-color: #f1ebe6;
     --headerbar-bg-color: #171011;
     --headerbar-fg-color: #f1ebe6;
+    --headerbar-backdrop-color: #120c0d;
     --sidebar-bg-color: #171011;
+    --sidebar-backdrop-color: #140e0f;
     --secondary-sidebar-bg-color: #140e0f;
+    --secondary-sidebar-backdrop-color: #120c0d;
     --card-bg-color: rgb(255 150 140 / 7%);
     --dialog-bg-color: #1a1213;
     --popover-bg-color: #1c1314;
@@ -32,6 +35,8 @@ menuitem, modelbutton, .linked > button { border-radius: 2px; }
     --window-bg-color: #f4efeb;
     --view-bg-color: #fbf8f6;
     --headerbar-bg-color: #ebe3de;
+    --headerbar-backdrop-color: #f4efeb;
     --sidebar-bg-color: #ebe3de;
+    --sidebar-backdrop-color: #f0e9e5;
   }
 }

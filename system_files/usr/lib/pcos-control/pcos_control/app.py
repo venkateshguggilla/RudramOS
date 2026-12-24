@@ -194,6 +194,7 @@ class Window(Adw.ApplicationWindow):
         self._poll_id = 0
         self._started_here = False  # a driver install started from this window, maybe still at the prompt
         self._open_phones: set[str] = set()  # paired phones whose permissions are shown
+        self._set_groups("appearance", self._appearance(status.look()))  # needs none of the slow checks
         self.refresh()
 
     def _poll(self) -> bool:

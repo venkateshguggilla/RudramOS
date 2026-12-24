@@ -57,8 +57,15 @@
     border-radius: 0;
     border-image: url("island.svg") 16 16 16 16;
 }
-.rudramos-trishul #dashtodockContainer .dash-item-container .app-well-app .overview-icon,
-.rudramos-trishul #dashtodockContainer .dash-item-container .show-apps .overview-icon { border-radius: 0; }
+.rudramos-trishul #dashtodockContainer .overview-tile,
+.rudramos-trishul #dashtodockContainer .overview-icon,
+.rudramos-trishul #dashtodockContainer .app-well-app .overview-icon,
+.rudramos-trishul #dashtodockContainer .show-apps .overview-icon { border-radius: 2px; }
+.rudramos-trishul #dashtodockContainer .app-well-app.focused .overview-icon,
+.rudramos-trishul #dashtodockContainer .app-well-app.focused .overview-tile,
+.rudramos-trishul #dashtodockContainer .overview-tile.focused,
+.rudramos-trishul #dashtodockContainer .app-well-app:hover .overview-icon,
+.rudramos-trishul #dashtodockContainer .overview-tile:hover { background-color: rgba(255, 74, 61, 0.20); }
 .rudramos-trishul #dashtodockContainer .app-grid-running-dot { background-color: #ff3b30; border-radius: 0; }
 
 /* ---- Menus, notifications, dialogs ---- */
@@ -89,13 +96,38 @@
 .rudramos-trishul .events-button,
 .rudramos-trishul .world-clocks-button,
 .rudramos-trishul .weather-button,
-.rudramos-trishul .calendar .calendar-day-base,
+.rudramos-trishul .calendar .calendar-day,
+.rudramos-trishul .calendar .calendar-day-heading,
 .rudramos-trishul .calendar .calendar-month-header .pager-button,
+.rudramos-trishul .calendar .calendar-month-header .calendar-month-label,
+.rudramos-trishul .calendar .calendar-month-header .button,
 .rudramos-trishul .datemenu-today-button,
+.rudramos-trishul .icon-button,
 .rudramos-trishul StEntry,
 .rudramos-trishul .dash-label,
 .rudramos-trishul .rudramos-dock-search,
 .rudramos-trishul .rudramos-dock-search-result { border-radius: 2px; }
+/* Surfaces inside menus: warm dark instead of grey */
+.rudramos-trishul .message,
+.rudramos-trishul .events-button,
+.rudramos-trishul .world-clocks-button,
+.rudramos-trishul .weather-button,
+.rudramos-trishul .quick-toggle,
+.rudramos-trishul .quick-toggle-has-menu .quick-toggle,
+.rudramos-trishul .quick-toggle-has-menu .quick-toggle-menu-button,
+.rudramos-trishul .quick-toggle-menu,
+.rudramos-trishul .popup-sub-menu,
+.rudramos-trishul .popup-menu-content .icon-button,
+.rudramos-trishul .calendar .calendar-day,
+.rudramos-trishul .calendar .calendar-day-heading,
+.rudramos-trishul .calendar .calendar-month-header .pager-button,
+.rudramos-trishul .calendar .calendar-month-header .button { background-color: rgba(255, 150, 140, 0.09); }
+.rudramos-trishul .calendar .calendar-day:hover,
+.rudramos-trishul .quick-toggle:hover,
+.rudramos-trishul .popup-menu-content .icon-button:hover { background-color: rgba(255, 150, 140, 0.18); }
+.rudramos-trishul .calendar .calendar-today,
+.rudramos-trishul .rudramos-dock-search-result:hover,
+.rudramos-trishul .rudramos-dock-search-result:selected { background-color: #c42a22; color: #ffffff; }
 .rudramos-trishul .quick-toggle:checked,
 .rudramos-trishul .quick-toggle-has-menu .quick-toggle:checked,
 .rudramos-trishul .quick-toggle-has-menu .quick-toggle-menu-button:checked { background-color: #c42a22; color: #ffffff; }
@@ -111,7 +143,7 @@
 }
 
 /* ---- Overview ---- */
-.rudramos-trishul .workspace-background { border-radius: 0; box-shadow: 0 0 0 2px #8e2320; }
+.rudramos-trishul .workspace-background { box-shadow: 0 0 0 2px #8e2320; }
 .rudramos-trishul .workspace-thumbnail { border-radius: 0; }
 .rudramos-trishul .search-section-content { border-radius: 2px; }
 .rudramos-trishul .app-folder-dialog { border-radius: 2px; }

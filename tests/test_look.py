@@ -37,7 +37,9 @@ class FakeDconf:
             return ""
         op, key = argv[1], argv[2]
         if op == "read":
-            return self.user.get(key, look.LOOKS["trishul"].get(key, "")) + "\n"
+            value = self.user.get(key, look.LOOKS["trishul"].get(key, ""))
+            # the real one prints doubles in full: 0.8 comes back as 0.80000000000000004
+            return ("0.80000000000000004" if value == "0.8" else value) + "\n"
         if op == "write":
             self.user[key] = argv[3]
         elif op == "reset":

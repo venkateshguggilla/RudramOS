@@ -28,6 +28,7 @@ evaljs 'JSON.stringify([Main.layoutManager.uiGroup.get_children().map(a => a.nam
 mkdir -p ~/Documents ~/Downloads ~/Music ~/Pictures ~/Videos ~/Projects
 shot desktop 2
 
+gsettings set org.gnome.shell favorite-apps "['org.gnome.Nautilus.desktop', 'rudramos-app-store.desktop', 'org.pcos.Control.desktop', 'temp-monitor.desktop', 'pc-cleaner.desktop', 'lan-share.desktop', 'rudramos-phone-screen.desktop', 'org.gnome.Settings.desktop', 'org.gnome.Ptyxis.desktop']"
 nautilus ~ >/dev/null 2>&1 &
 /usr/bin/pcos-control --page appearance >/dev/null 2>&1 &
 sleep 7
@@ -47,6 +48,9 @@ evaljs 'Main.overview.hide()' >/dev/null
 
 echo "=== pcos-look"
 pcos-look status; pcos-look classic; echo "exit $?"; pcos-look status
+# as after a restart: open apps again
+pkill -f pcos-control; nautilus -q; sleep 1; nautilus ~ >/dev/null 2>&1 & /usr/bin/pcos-control --page appearance >/dev/null 2>&1 & sleep 5
+evaljs 'global.get_window_actors().map(a => a.meta_window).forEach((m, i) => m.move_resize_frame(true, 60 + i * 750, 400, 730, 440))' >/dev/null
 shot classic 3
 pcos-look trishul; echo "exit $?"; pcos-look status
 shot trishul-again 3
