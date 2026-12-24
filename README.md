@@ -135,7 +135,19 @@ sudo pcos-admin-mode strong
 ```
 `strong` first runs a password + touch test and refuses if it fails, so you can't lock yourself out by mistake. Back to Standard: `sudo pcos-admin-mode standard` (needs the key while in Strong mode). Check with `pcos-admin-mode status`.
 
-**Lost all keys while in Strong mode** (not yet tested end to end): boot the RudramOS installer USB, press **Ctrl+Alt+F2** for a root shell, unlock the drive with the recovery key (`cryptsetup open /dev/<partition> sysroot`), mount it, and copy `/usr/share/pcos/pam/pcos-admin.standard` over `ostree/deploy/default/deploy/<current>/etc/pam.d/pcos-admin`.
+**Lost one key:** with the other key, run `sudo pcos-admin-mode standard`, `sudo pcos-admin-mode remove-keys`, then register the keys you have and turn Strong on again.
+
+**Lost all keys while in Strong mode:** start the PC from the RudramOS installer USB and press **Ctrl+Alt+F2** for a root shell. `lsblk -f` shows the drive's `crypto_LUKS` partition (e.g. `nvme0n1p3`); use its name in the first command, which asks for the disk recovery key (or passphrase). If the drive isn't encrypted, skip that command and mount its `btrfs` partition instead of `/dev/mapper/pc`.
+```bash
+cryptsetup open /dev/nvme0n1p3 pc
+```
+```bash
+mkdir /tmp/pc && mount /dev/mapper/pc /tmp/pc
+```
+```bash
+bash /tmp/pc/root/ostree/deploy/default/deploy/*/usr/libexec/pcos/pcos-reset-admin
+```
+Restart without the USB: admin actions need only the password again. (These commands are tested on a virtual PC by `tools/vm-lab`; the installer USB's own shell is not.)
 
 ## Apps and browser extensions
 - **App Store:** open **App Store** from the app grid (or Control Center → Apps → Open). It's Bluefin's store, **Bazaar**, with apps from Flathub. Bazaar is downloaded on the first start with internet; if that hasn't happened yet, App Store downloads it when you first open it (a few hundred MB, once).
@@ -191,7 +203,7 @@ sudo pcos-privacy preset maximum
 ## Look and feel
 RudramOS is themed around Shiva's eyes and the trishul:
 - **Boot animation:** the artwork, animated, while the PC starts. The disk password prompt appears under it. Press **Esc** during boot to see the start-up messages instead.
-- **Boot menu:** normally hidden. It appears after a failed start, or when **Shift** (or **Esc**) is held while the PC starts, with the same art and a red highlight. To use GRUB's plain menu instead:
+- **Boot menu:** shows for 1 second at every start (5 with Windows on the PC, and 10 after a start that didn't finish, so there's time to choose the previous version). Any arrow key stops the countdown. To use GRUB's plain menu instead:
   ```bash
   sudo touch /etc/pcos/no-grub-theme
   ```

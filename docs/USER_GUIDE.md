@@ -168,12 +168,14 @@ Center → System) so the time is right in both. If Windows asks for its BitLock
 when started from this menu, start it with the PC's boot key (often F12) instead.
 
 ## When something goes wrong
-- **Keyboard or mouse don't work at the login screen:** restart, hold **Shift** (or press
-  **Esc**) until the boot menu appears, press ↓ to select the second entry and press **Enter**.
-  That starts the previous version. If that doesn't help: in the boot menu press **e**, add
+- **Keyboard or mouse don't work at the login screen:** hold the power button until the
+  PC is off, start it again and press **↓** as soon as the boot menu appears (it shows for only a
+  second; the key stops the countdown). Select the second RudramOS entry and press **Enter**. That
+  starts the previous version. If that doesn't help: in the boot menu press **e**, add
   `systemd.mask=usbguard.service` at the end of the line starting with `linux`, and press
   **Ctrl+X** (USB protection off for one start).
-- **The PC doesn't start after an update:** same boot menu, second entry. Then Control Center →
+- **The PC doesn't start after an update:** hold the power button until it's off and start it again.
+  After a failed start the boot menu waits 10 seconds: choose the second entry. Then Control Center →
   Updates → **Roll back** to stay on it.
 - **The drive asks for the recovery key:** usually after a BIOS update or a Secure Boot change.
   Type the recovery key, then Control Center → Disk → **Re-seal**.
