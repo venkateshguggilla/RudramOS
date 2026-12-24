@@ -151,7 +151,13 @@
 .rudramos-trishul .workspace-background { box-shadow: 0 0 0 2px #8e2320; }
 .rudramos-trishul .workspace-thumbnail { border-radius: 0; }
 .rudramos-trishul .search-section-content { border-radius: 2px; }
-.rudramos-trishul .app-folder-dialog { border-radius: 2px; }
+.rudramos-trishul .app-folder-dialog { border-radius: 2px; background-color: #1a1213; }
+.rudramos-trishul .overview-tile,
+.rudramos-trishul .overview-icon { border-radius: 2px; }
+.rudramos-trishul .app-folder .overview-icon,
+.rudramos-trishul .overview-tile.app-folder,
+.rudramos-trishul .show-apps:checked .overview-icon,
+.rudramos-trishul .show-apps .show-apps-icon-container { background-color: rgba(255, 150, 140, 0.12); border-radius: 2px; }
 
 /* ---- Active window ---- */
 .rudramos-trishul-focus { border: 2px solid #ff3b30; background-color: transparent; }

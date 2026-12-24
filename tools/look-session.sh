@@ -22,7 +22,7 @@ for _ in $(seq 60); do
     sleep 1
 done
 export WAYLAND_DISPLAY=wayland-0
-evaljs 'Main.overview.hide(); Main.messageTray.bannerBlocked = true' >/dev/null
+evaljs 'Main.overview.hide(); Main.messageTray.bannerBlocked = true; Main.messageTray.getSources().forEach(s => s.destroy())' >/dev/null
 evaljs 'JSON.stringify(Main.extensionManager.getUuids().map(u => {const e = Main.extensionManager.lookup(u); return [u, e.state, e.error ?? ""]}).filter(e => e[0].includes("rudramos") || e[2]))'
 evaljs 'JSON.stringify([Main.layoutManager.uiGroup.get_children().map(a => a.name), Main.panel._leftBox.width, Main.panel._centerBox.width, Main.panel.height])'
 mkdir -p ~/Documents ~/Downloads ~/Music ~/Pictures ~/Videos ~/Projects
@@ -68,7 +68,9 @@ SHELL_PID=$!
 for _ in $(seq 15); do evaljs 'Main.sessionMode.currentMode' 2>/dev/null | grep -q gdm && break; sleep 1; done
 sleep 4
 evaljs 'JSON.stringify([Main.sessionMode.currentMode, Main.extensionManager.getUuids().filter(u => u.includes("rudramos")).map(u => [u, Main.extensionManager.lookup(u).state, Main.extensionManager.lookup(u).error])])'
-shot login 1
+# GDM's settings forbid saving screenshots, so ask the shell for the picture directly
+evaljs "const f = imports.gi.Gio.File.new_for_path('${OUT}/login.png').create(0, null); const s = new imports.gi.Shell.Screenshot(); s.screenshot(false, f, (o, r) => {s.screenshot_finish(r); f.close(null);}); 1"
+sleep 3
 kill "${SHELL_PID}"; sleep 1
 grep -iE "JS ERROR|rudramos" "${OUT}/login.log" | cut -c1-240 | sort | uniq -c | head
 echo "=== shell log"; grep -iE "rudramos|css|JS ERROR|theme|critical" "${OUT}/shell.log" | sort | uniq -c | cut -c1-300 | head -40
